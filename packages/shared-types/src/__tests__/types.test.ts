@@ -1,4 +1,9 @@
-import type { EmailPayload, SendResult } from "../index.js";
+import type {
+  EmailPayload,
+  NormalizedTemplate,
+  NormalizedWebhookEvent,
+  SendResult,
+} from "../index.js";
 
 // Type-check: minimal EmailPayload compiles
 const p: EmailPayload = { from: "a@b.com", to: ["c@d.com"] };
@@ -9,10 +14,35 @@ const r: SendResult = { ok: true };
 // Type-check: SendResult with providerMessageId compiles (acceptance criteria)
 const r2: SendResult = { ok: true, providerMessageId: "msg_123" };
 
+// Type-check: NormalizedWebhookEvent compiles (acceptance criteria)
+const e: NormalizedWebhookEvent = {
+  type: "email.sent",
+  provider: "resend",
+  providerEventId: "ev_1",
+  timestamp: "2026-01-01T00:00:00Z",
+  payload: {},
+  raw: null,
+};
+
+// Type-check: NormalizedTemplate compiles (acceptance criteria)
+const t: NormalizedTemplate = {
+  providerTemplateId: "tmpl_1",
+  name: "Welcome",
+  createdAt: "2026-01-01",
+};
+
 // Satisfies assertions for interface shape verification
 void ({ from: "a@b.com", to: ["c@d.com"] } satisfies EmailPayload);
 void ({ ok: true } satisfies SendResult);
 
+// Type-check: type accepts all literals and string (extensibility)
+void ({ type: "email.sent", provider: "x", providerEventId: "1", timestamp: "2026-01-01", payload: {}, raw: null } satisfies NormalizedWebhookEvent);
+void ({ type: "email.delivered", provider: "x", providerEventId: "1", timestamp: "2026-01-01", payload: {}, raw: null } satisfies NormalizedWebhookEvent);
+void ({ type: "custom.event", provider: "x", providerEventId: "1", timestamp: "2026-01-01", payload: {}, raw: null } satisfies NormalizedWebhookEvent);
+void ({ providerTemplateId: "tmpl_1", name: "Welcome", createdAt: "2026-01-01" } satisfies NormalizedTemplate);
+
 void p;
 void r;
 void r2;
+void e;
+void t;
