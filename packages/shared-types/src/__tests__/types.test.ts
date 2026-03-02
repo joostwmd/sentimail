@@ -2,6 +2,7 @@ import type {
   EmailPayload,
   NormalizedTemplate,
   NormalizedWebhookEvent,
+  ProviderAdapter,
   ProviderCapabilities,
   SendResult,
 } from "../index.js";
@@ -60,9 +61,30 @@ void ({
   supportsListTemplates: true,
 } satisfies ProviderCapabilities);
 
+// Type-check: minimal ProviderAdapter stub (only required methods) satisfies
+const minimalAdapter = {
+  id: "x",
+  capabilities: c,
+  send: async () => ({ ok: true }),
+  verifyAndNormalizeWebhook: async () => e,
+} satisfies ProviderAdapter;
+
+// Type-check: full ProviderAdapter stub (including optional methods) satisfies
+const fullAdapter = {
+  id: "resend",
+  capabilities: c,
+  send: async () => ({ ok: true }),
+  verifyAndNormalizeWebhook: async () => e,
+  listTemplates: async () => [t],
+  createApiKey: async () => ({ id: "key_1", secret: "sk_xxx" }),
+  deleteApiKey: async () => {},
+} satisfies ProviderAdapter;
+
 void p;
 void r;
 void r2;
 void e;
 void t;
 void c;
+void minimalAdapter;
+void fullAdapter;
