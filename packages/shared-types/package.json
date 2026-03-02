@@ -1,0 +1,13 @@
+{
+  "name": "@sentimail/shared-types",
+  "type": "module",
+  "exports": {
+    ".": {
+      "default": "./src/index.ts"
+    }
+  },
+  "devDependencies": {
+    "@sentimail/config": "workspace:*",
+    "typescript": "catalog:"
+  }
+}
