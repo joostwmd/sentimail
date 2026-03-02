@@ -1,4 +1,6 @@
 import type {
+  AnalysisResult,
+  EmailJobData,
   EmailPayload,
   NormalizedTemplate,
   NormalizedWebhookEvent,
@@ -61,6 +63,27 @@ void ({
   supportsListTemplates: true,
 } satisfies ProviderCapabilities);
 
+// Type-check: AnalysisResult compiles (acceptance criteria)
+const a: AnalysisResult = {
+  passedGatewayCheck: true,
+  passedTemplateCheck: true,
+  passedLinkCheck: true,
+  suspiciousLinks: [],
+  verdict: "clean",
+};
+
+// Type-check: EmailJobData compiles (acceptance criteria)
+const j: EmailJobData = {
+  orgId: "org_1",
+  provider: "resend",
+  dedupeKey: "k",
+  requestId: "r",
+  payload: { from: "a@b.com", to: ["c@d.com"] },
+};
+
+void ({ passedGatewayCheck: true, passedTemplateCheck: true, passedLinkCheck: true, suspiciousLinks: [], verdict: "clean" } satisfies AnalysisResult);
+void ({ orgId: "org_1", provider: "resend", dedupeKey: "k", requestId: "r", payload: p } satisfies EmailJobData);
+
 // Type-check: minimal ProviderAdapter stub (only required methods) satisfies
 const minimalAdapter = {
   id: "x",
@@ -86,5 +109,7 @@ void r2;
 void e;
 void t;
 void c;
+void a;
+void j;
 void minimalAdapter;
 void fullAdapter;
