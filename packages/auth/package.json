@@ -1,0 +1,24 @@
+{
+  "name": "@sentimail/auth",
+  "type": "module",
+  "exports": {
+    ".": {
+      "default": "./src/index.ts"
+    },
+    "./*": {
+      "default": "./src/*.ts"
+    }
+  },
+  "scripts": {},
+  "dependencies": {
+    "@sentimail/db": "workspace:*",
+    "@sentimail/env": "workspace:*",
+    "better-auth": "catalog:",
+    "dotenv": "catalog:",
+    "zod": "catalog:"
+  },
+  "devDependencies": {
+    "@sentimail/config": "workspace:*",
+    "typescript": "catalog:"
+  }
+}

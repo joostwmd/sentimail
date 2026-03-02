@@ -1,0 +1,3 @@
+{
+  "extends": "@sentimail/config/tsconfig.base.json"
+}

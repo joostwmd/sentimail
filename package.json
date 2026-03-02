@@ -1,0 +1,40 @@
+{
+  "name": "sentimail",
+  "private": true,
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "type": "module",
+  "scripts": {
+    "dev": "turbo dev",
+    "build": "turbo build",
+    "check-types": "turbo check-types",
+    "dev:native": "turbo -F native dev",
+    "dev:web": "turbo -F web dev",
+    "dev:server": "turbo -F server dev",
+    "db:push": "turbo -F @sentimail/db db:push",
+    "db:studio": "turbo -F @sentimail/db db:studio",
+    "db:generate": "turbo -F @sentimail/db db:generate",
+    "db:migrate": "turbo -F @sentimail/db db:migrate",
+    "db:start": "turbo -F @sentimail/db db:start",
+    "db:watch": "turbo -F @sentimail/db db:watch",
+    "db:stop": "turbo -F @sentimail/db db:stop",
+    "db:down": "turbo -F @sentimail/db db:down",
+    "check": "oxlint && oxfmt --write"
+  },
+  "dependencies": {
+    "@sentimail/env": "workspace:*",
+    "dotenv": "catalog:",
+    "zod": "catalog:"
+  },
+  "devDependencies": {
+    "@sentimail/config": "workspace:*",
+    "@types/node": "catalog:",
+    "oxfmt": "^0.26.0",
+    "oxlint": "^1.41.0",
+    "turbo": "^2.6.3",
+    "typescript": "catalog:"
+  },
+  "packageManager": "pnpm@10.23.0"
+}
