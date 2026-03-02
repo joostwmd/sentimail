@@ -1,5 +1,13 @@
 // Public export surface for @sentimail/shared-types
 export type { AnalysisResult } from "./analysis-result.js";
+export {
+  ApiKeyDeleteError,
+  CapabilityNotSupported,
+  ProviderAuthError,
+  ProviderRateLimitError,
+  ProviderServerError,
+  WebhookVerificationError,
+} from "./errors.js";
 export type { EmailJobData } from "./email-job-data.js";
 export type { EmailPayload } from "./email-payload.js";
 export type { NormalizedWebhookEvent } from "./normalized-webhook-event.js";
