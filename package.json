@@ -14,6 +14,7 @@
     "dev:web": "turbo -F web dev",
     "dev:server": "turbo -F server dev",
     "dev:gateway": "turbo -F gateway dev",
+    "dev:webhook": "hookdeck listen 3002 resend --path /webhooks/resend",
     "db:push": "turbo -F @sentimail/db db:push",
     "db:studio": "turbo -F @sentimail/db db:studio",
     "db:generate": "turbo -F @sentimail/db db:generate",
@@ -35,6 +36,7 @@
   "devDependencies": {
     "@sentimail/config": "workspace:*",
     "@types/node": "catalog:",
+    "hookdeck-cli": "catalog:",
     "oxfmt": "^0.26.0",
     "oxlint": "^1.41.0",
     "turbo": "^2.6.3",

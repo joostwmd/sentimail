@@ -24,6 +24,9 @@ catalogs:
     hono:
       specifier: ^4.8.2
       version: 4.12.3
+    hookdeck-cli:
+      specifier: ^1.9.1
+      version: 1.9.1
     msw:
       specifier: ^2.0.0
       version: 2.12.10
@@ -60,6 +63,9 @@ importers:
       '@types/node':
         specifier: 'catalog:'
         version: 22.19.13
+      hookdeck-cli:
+        specifier: 'catalog:'
+        version: 1.9.1
       oxfmt:
         specifier: ^0.26.0
         version: 0.26.0
@@ -3174,6 +3180,10 @@ packages:
 
   hookable@5.5.3:
     resolution: {integrity: sha512-Yc+BQe8SvoXH1643Qez1zqLRmbA5rCL+sSmk6TVos0LWVfNIB7PGncdlId77WzLGSIB5KaWgTaNTs2lNVEI6VQ==}
+
+  hookdeck-cli@1.9.1:
+    resolution: {integrity: sha512-nb8YsWys1RIx5jWPvXFrqyrbwx5p+5xm1jjYzxOHIbe10KBlJ9Qw5yg+ZPQOP/6jpxZ75brEvCgh+xWPYWQ27Q==}
+    hasBin: true
 
   html-to-text@9.0.5:
     resolution: {integrity: sha512-qY60FjREgVZL03vJU6IfMV4GDjGBIoOyvuFdpBDIX9yTlDw0TjxVBQp+P8NvpdIXNJvfWBTNul7fsAQJq2FNpg==}
@@ -7015,6 +7025,8 @@ snapshots:
   hono@4.12.3: {}
 
   hookable@5.5.3: {}
+
+  hookdeck-cli@1.9.1: {}
 
   html-to-text@9.0.5:
     dependencies:

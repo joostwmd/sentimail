@@ -76,3 +76,32 @@ sentimail/
 - `pnpm run db:migrate`: Run database migrations
 - `pnpm run db:studio`: Open database studio UI
 - `pnpm run check`: Run Oxlint and Oxfmt
+- `pnpm run dev:webhook`: Start Hookdeck tunnel for local webhook development
+
+## Webhook development
+
+Test Resend webhooks locally using Hookdeck CLI before the Phase 5 webhook route is implemented.
+
+**Prerequisites:** Gateway running (`pnpm dev:gateway`), Hookdeck CLI (via `pnpm dev:webhook` or global install).
+
+1. **Login (optional but recommended)** — Persists sessions to your account:
+   ```bash
+   hookdeck login
+   ```
+
+2. **Start the gateway:**
+   ```bash
+   pnpm dev:gateway
+   ```
+
+3. **Start the tunnel:** In a separate terminal:
+   ```bash
+   pnpm dev:webhook
+   ```
+   Copy the **Event URL** from the CLI output (e.g. `https://hkdk.events/src_xxx`).
+
+4. **Register in Resend:** Resend Dashboard → Webhooks → Add Webhook → paste the Event URL as the endpoint, select events (e.g. `email.sent`, `email.delivered`, `email.bounced`).
+
+5. **Trigger a test:** Send a test email; webhook events will appear in the Hookdeck CLI and hit your local gateway.
+
+**Note:** Replay events from the [Hookdeck dashboard](https://dashboard.hookdeck.com/events/cli) for debugging. Without `hookdeck login`, a temporary guest account is used; set `HOOKDECK_API_KEY` in `.env` for persisted sessions and dashboard access.
