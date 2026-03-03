@@ -1,6 +1,7 @@
 packages:
   - apps/*
   - packages/*
+  - packages/providers/*
 catalog:
   dotenv: ^17.2.2
   zod: ^4.1.13
@@ -10,3 +11,6 @@ catalog:
   "@trpc/server": ^11.7.2
   better-auth: ^1.4.18
   "@trpc/client": ^11.7.2
+  resend: ^4.0.0
+  svix: ^1.0.0
+  msw: ^2.0.0

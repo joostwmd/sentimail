@@ -1,0 +1,20 @@
+{
+  "name": "@sentimail/providers-resend",
+  "type": "module",
+  "exports": {
+    ".": {
+      "default": "./src/index.ts"
+    }
+  },
+  "dependencies": {
+    "@sentimail/shared-types": "workspace:*",
+    "resend": "catalog:",
+    "svix": "catalog:"
+  },
+  "devDependencies": {
+    "@sentimail/config": "workspace:*",
+    "msw": "catalog:",
+    "typescript": "catalog:",
+    "vitest": "^2.1.0"
+  }
+}
