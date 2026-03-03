@@ -13,6 +13,7 @@
     "dev:native": "turbo -F native dev",
     "dev:web": "turbo -F web dev",
     "dev:server": "turbo -F server dev",
+    "dev:gateway": "turbo -F gateway dev",
     "db:push": "turbo -F @sentimail/db db:push",
     "db:studio": "turbo -F @sentimail/db db:studio",
     "db:generate": "turbo -F @sentimail/db db:generate",
