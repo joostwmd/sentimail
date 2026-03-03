@@ -78,10 +78,7 @@ export const resendAdapter = {
 
     // eslint-disable-next-line no-constant-condition
     while (true) {
-      const path =
-        "/templates" +
-        buildTemplatesQueryString({ limit, after });
-      const { data, error } = await (resend as { get: (path: string) => Promise<{ data: unknown; error: unknown }> }).get(path);
+      const { data, error } = await resend.templates.list({ limit, after });
 
       if (error) {
         const err = error as { statusCode?: number; message?: string };
@@ -244,19 +241,6 @@ function mapResendToNormalized(
     },
     raw: payload,
   };
-}
-
-function buildTemplatesQueryString(params: {
-  limit: number;
-  after?: string;
-}): string {
-  const search = new URLSearchParams();
-  search.set("limit", String(params.limit));
-  if (params.after) {
-    search.set("after", params.after);
-  }
-  const qs = search.toString();
-  return qs ? `?${qs}` : "";
 }
 
 function buildResendPayload(payload: EmailPayload): CreateEmailOptions {
