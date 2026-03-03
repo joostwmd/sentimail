@@ -2,14 +2,17 @@ import {
   ProviderAuthError,
   ProviderRateLimitError,
   ProviderServerError,
+  WebhookVerificationError,
 } from "@sentimail/shared-types";
 import type {
   EmailPayload,
+  NormalizedWebhookEvent,
   ProviderAdapter,
   SendResult,
 } from "@sentimail/shared-types";
 import { Resend } from "resend";
 import type { CreateEmailOptions } from "resend";
+import { Webhook } from "svix";
 import { resendCapabilities } from "./capabilities.js";
 
 /**
@@ -66,15 +69,65 @@ export const resendAdapter = {
     };
   },
 
-  // Stub for ProviderAdapter — verifyAndNormalizeWebhook implemented in separate ticket
   async verifyAndNormalizeWebhook(
-    _rawBody: string,
-    _headers: Record<string, string>,
-    _webhookSecret: string
-  ) {
-    throw new Error("verifyAndNormalizeWebhook not yet implemented");
+    rawBody: string,
+    headers: Record<string, string>,
+    webhookSecret: string
+  ): Promise<NormalizedWebhookEvent> {
+    const wh = new Webhook(webhookSecret);
+    let payload: ResendWebhookPayload;
+    try {
+      payload = wh.verify(rawBody, headers) as ResendWebhookPayload;
+    } catch (err) {
+      const message =
+        err instanceof Error ? err.message : "Webhook signature verification failed";
+      throw new WebhookVerificationError(message);
+    }
+    return mapResendToNormalized(payload, headers);
   },
 } satisfies ProviderAdapter;
+
+interface ResendWebhookPayload {
+  type: string;
+  created_at: string;
+  data?: {
+    email_id?: string;
+    from?: string;
+    to?: string[];
+    subject?: string;
+    template_id?: string;
+    tags?: Record<string, string>;
+    click?: { link?: string };
+  };
+}
+
+function mapResendToNormalized(
+  payload: ResendWebhookPayload,
+  headers: Record<string, string>
+): NormalizedWebhookEvent {
+  const data = payload.data ?? {};
+  const providerEventId =
+    headers["svix-id"] ??
+    headers["svix_id"] ??
+    `${data.email_id ?? "unknown"}-${payload.type}-${payload.created_at}`;
+
+  return {
+    type: payload.type,
+    provider: "resend",
+    providerEventId,
+    timestamp: payload.created_at,
+    payload: {
+      emailId: data.email_id,
+      templateId: data.template_id,
+      from: data.from,
+      to: data.to,
+      subject: data.subject,
+      metadata: data.tags,
+      clickedLink: data.click?.link,
+    },
+    raw: payload,
+  };
+}
 
 function buildResendPayload(payload: EmailPayload): CreateEmailOptions {
   const to = payload.to.length === 1 ? payload.to[0]! : payload.to;
