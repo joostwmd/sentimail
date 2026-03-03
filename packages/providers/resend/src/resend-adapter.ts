@@ -139,6 +139,53 @@ export const resendAdapter = {
     return allTemplates;
   },
 
+  async createApiKey(
+    name: string,
+    permission: "full_access" | "sending_access"
+  ): Promise<{ id: string; secret: string }> {
+    const parentApiKey = process.env.RESEND_API_KEY;
+    if (!parentApiKey) {
+      throw new ProviderAuthError(
+        "RESEND_API_KEY is required to create API keys"
+      );
+    }
+
+    const resend = new Resend(parentApiKey);
+    const { data, error } = await resend.apiKeys.create({
+      name,
+      permission,
+    });
+
+    if (error) {
+      const statusCode = (error as { statusCode?: number }).statusCode ?? 0;
+      const message =
+        (error as { message?: string }).message ?? "Unknown Resend error";
+
+      if (statusCode === 401) {
+        throw new ProviderAuthError(message);
+      }
+      if (statusCode === 429) {
+        throw new ProviderRateLimitError(message);
+      }
+      if (statusCode >= 500) {
+        throw new ProviderServerError(message);
+      }
+
+      throw new Error(message);
+    }
+
+    if (!data?.id || !data?.token) {
+      throw new ProviderServerError(
+        "Resend did not return id and token for the new API key"
+      );
+    }
+
+    return {
+      id: data.id,
+      secret: data.token,
+    };
+  },
+
   async verifyAndNormalizeWebhook(
     rawBody: string,
     headers: Record<string, string>,
