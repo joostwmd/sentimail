@@ -26,8 +26,8 @@ Not required — straightforward delegation with capability check.
 ## Implementation Plan
 
 1. Add method to `packages/email-core/src/email-core.ts`:
-   - `verifyAndNormalizeWebhook(provider: string, rawBody: string, headers: Record<string, string>, webhookSecret: string): Promise<NormalizedWebhookEvent>`
-   - Use `getAdapter(provider)` — throws if provider unknown
+   - `verifyAndNormalizeWebhook(rawBody: string, headers: Record<string, string>, webhookSecret: string): Promise<NormalizedWebhookEvent>`
+   - Use `getAdapter()` — throws if no adapter registered
    - Capability check: if `adapter.capabilities.supportsWebhookVerification` is false → throw `new CapabilityNotSupported("Provider does not support webhook verification")`
    - Otherwise: `return adapter.verifyAndNormalizeWebhook(rawBody, headers, webhookSecret)`
    - Do not catch WebhookVerificationError — let it propagate to caller
@@ -35,7 +35,7 @@ Not required — straightforward delegation with capability check.
 2. Add unit tests in `packages/email-core/src/__tests__/email-core.test.ts`:
    - Adapter with `supportsWebhookVerification: true`; delegate called with correct args → returns NormalizedWebhookEvent from adapter
    - Adapter with `supportsWebhookVerification: false` → throws CapabilityNotSupported
-   - Unknown provider → throws (from getAdapter)
+   - No adapter registered → throws (from getAdapter)
    - When adapter throws WebhookVerificationError, it propagates to caller (no catch)
 
 3. Run `pnpm build` and `pnpm test` from workspace root — must pass
@@ -47,9 +47,9 @@ Not required — straightforward delegation with capability check.
 
 ## Acceptance Criteria
 
-- `emailCore.verifyAndNormalizeWebhook(provider, rawBody, headers, webhookSecret)` calls `adapter.verifyAndNormalizeWebhook(rawBody, headers, webhookSecret)` and returns its result when `supportsWebhookVerification` is true
+- `emailCore.verifyAndNormalizeWebhook(rawBody, headers, webhookSecret)` calls `adapter.verifyAndNormalizeWebhook(rawBody, headers, webhookSecret)` and returns its result when `supportsWebhookVerification` is true
 - Adapter with `supportsWebhookVerification: false` → throws `CapabilityNotSupported`
-- Unknown provider → throws (Error from getAdapter)
+- No adapter registered → throws (Error from getAdapter)
 - When adapter throws `WebhookVerificationError`, it propagates to the caller (emailCore does not catch it)
 - All unit tests pass
 - `pnpm build` passes
@@ -60,7 +60,7 @@ Not required — straightforward delegation with capability check.
 Unit tests only:
 - Happy path delegation
 - Capability rejection
-- Unknown provider throws
+- No adapter registered throws
 - WebhookVerificationError propagation (adapter throws → caller receives it)
 
 ## Boundaries

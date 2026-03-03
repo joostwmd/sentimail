@@ -33,7 +33,10 @@ packages/
   sentimail-client/   → Provider-agnostic client SDK (@sentimail/client)
   typescript-config/  → Shared tsconfig base
 Core Architectural Invariant
-apps/gateway and apps/workernever import from packages/providers/resend directly. They only ever call email-core, which dispatches to whichever adapter is registered at startup.
+apps/gateway and apps/worker never import from packages/providers/resend directly. They only ever call email-core, which dispatches to the single adapter registered at startup.
+
+Deployment Model: Single Adapter
+Self-hosted via Docker. One provider per deployment (e.g. Resend OR Sendgrid). At startup, the chosen adapter is registered; only that adapter is available at runtime.
 
 This is the rule that makes the adapter layer real. Violations must be caught in code review.
 
@@ -201,21 +204,21 @@ interface EmailJobData {
 These are thrown by adapters and caught by the gateway for mapping to HTTP response codes.
 
 Phase 1 — Provider Registry & Core Service
-The only layer that knows about adapters. Everything else calls this.
+The only layer that knows about adapters. Everything else calls this. Single adapter per deployment — chosen at startup, only that adapter available at runtime.
 
 1.1 — Create packages/email-core: init, depends on shared-types only, no provider SDKs
 
-1.2 — Create registry (src/registry.ts): registerAdapter(), getAdapter(), listAdapters()
+1.2 — Create registry (src/registry.ts): registerAdapter(), getAdapter(). Single adapter storage — no listAdapters.
 
-1.3 — Implement emailCore.sendEmail(orgId, provider, payload, { apiKey }): capability check → dispatch → return SendResult
+1.3 — Implement emailCore.sendEmail(orgId, payload, { apiKey }): capability check → getAdapter() → dispatch → return SendResult
 
-1.4 — Implement emailCore.verifyAndNormalizeWebhook(provider, rawBody, headers, webhookSecret): fetch adapter → delegate → return NormalizedWebhookEvent
+1.4 — Implement emailCore.verifyAndNormalizeWebhook(rawBody, headers, webhookSecret): getAdapter() → delegate → return NormalizedWebhookEvent
 
-1.5 — Implement emailCore.listTemplates(provider, apiKey): capability check → delegate → return NormalizedTemplate[]
+1.5 — Implement emailCore.listTemplates(opts: { apiKey }): capability check → getAdapter() → delegate → return NormalizedTemplate[]
 
-1.6 — Implement emailCore.createApiKey() and emailCore.deleteApiKey(): capability check → delegate
+1.6 — Implement emailCore.createApiKey() and emailCore.deleteApiKey(): capability check → getAdapter() → delegate
 
-1.7 — Export public surface from index.ts: registerAdapter, emailCore, type re-exports only. Nothing internal is exported.
+1.7 — Export public surface from index.ts: registerAdapter, emailCore, type re-exports only. Nothing internal (registry, getAdapter) is exported.
 
 Phase 2 — Resend Adapter
 All Resend SDK calls live here and nowhere else.

@@ -27,8 +27,8 @@ Not required — straightforward delegation with capability gating.
 
 1. Create `packages/email-core/src/email-core.ts`:
    - Export a singleton object `emailCore` with one method: `sendEmail`
-   - Signature: `sendEmail(orgId: string, provider: string, payload: EmailPayload, opts: { apiKey: string }): Promise<SendResult>`
-   - Use `getAdapter(provider)` from registry — will throw if provider unknown
+   - Signature: `sendEmail(orgId: string, payload: EmailPayload, opts: { apiKey: string }): Promise<SendResult>`
+   - Use `getAdapter()` from registry — will throw if no adapter registered
    - Capability check: if `payload.html` is present and truthy, and `adapter.capabilities.supportsHtmlSend` is false → throw `new CapabilityNotSupported("Provider does not support HTML send")` (or similar message)
    - Capability check: if `payload.templateId` or `payload.templateData` is present and truthy, and `adapter.capabilities.supportsTemplateSend` is false → throw `new CapabilityNotSupported("Provider does not support template send")`
    - Otherwise: `return adapter.send(payload, { apiKey: opts.apiKey })`
@@ -37,7 +37,7 @@ Not required — straightforward delegation with capability gating.
    - Mock/stub adapter; register it; call sendEmail with valid payload → returns SendResult from adapter
    - Adapter with `supportsHtmlSend: false`; payload with `html: "<p>Hi</p>"` → throws CapabilityNotSupported
    - Adapter with `supportsTemplateSend: false`; payload with `templateId: "tmpl_1"` → throws CapabilityNotSupported
-   - Unknown provider → throws (from getAdapter)
+   - No adapter registered → throws (from getAdapter)
 
 3. Run `pnpm build` and `pnpm test` from workspace root — must pass
 
@@ -48,11 +48,11 @@ Not required — straightforward delegation with capability gating.
 
 ## Acceptance Criteria
 
-- `emailCore.sendEmail(orgId, provider, payload, { apiKey })` calls `adapter.send(payload, { apiKey })` and returns its result when capabilities match
+- `emailCore.sendEmail(orgId, payload, { apiKey })` calls `adapter.send(payload, { apiKey })` and returns its result when capabilities match
 - Payload with `html: "<p>x</p>"` and adapter with `supportsHtmlSend: false` → throws `CapabilityNotSupported`
 - Payload with `templateId: "x"` and adapter with `supportsTemplateSend: false` → throws `CapabilityNotSupported`
 - Payload with only `text` (no html, no template) and adapter with `supportsHtmlSend: false` → succeeds (no capability violation)
-- Unknown provider → throws (Error from getAdapter)
+- No adapter registered → throws (Error from getAdapter)
 - All unit tests pass
 - `pnpm build` passes
 - No TypeScript errors
@@ -62,7 +62,7 @@ Not required — straightforward delegation with capability gating.
 Unit tests only:
 - Happy path delegation
 - Capability rejection for HTML and template
-- Unknown provider throws
+- No adapter registered throws
 - Text-only payload succeeds when html/template not required
 
 ## Boundaries

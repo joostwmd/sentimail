@@ -26,17 +26,17 @@ Not required — straightforward delegation with capability check.
 ## Implementation Plan
 
 1. Add method to `packages/email-core/src/email-core.ts`:
-   - `listTemplates(provider: string, apiKey: string): Promise<NormalizedTemplate[]>`
-   - Use `getAdapter(provider)` — throws if provider unknown
+   - `listTemplates(opts: { apiKey: string }): Promise<NormalizedTemplate[]>`
+   - Use `getAdapter()` — throws if no adapter registered
    - Capability check: if `adapter.capabilities.supportsListTemplates` is false → throw `new CapabilityNotSupported("Provider does not support listing templates")`
    - Capability check: if `adapter.listTemplates` is undefined or null → throw `new CapabilityNotSupported("Provider does not implement listTemplates")`
-   - Otherwise: `return adapter.listTemplates({ apiKey })`
+   - Otherwise: `return adapter.listTemplates(opts)`
 
 2. Add unit tests in `packages/email-core/src/__tests__/email-core.test.ts`:
    - Adapter with `supportsListTemplates: true` and `listTemplates` method; delegate called → returns NormalizedTemplate[] from adapter
    - Adapter with `supportsListTemplates: false` → throws CapabilityNotSupported
    - Adapter with `supportsListTemplates: true` but no `listTemplates` method → throws CapabilityNotSupported
-   - Unknown provider → throws (from getAdapter)
+   - No adapter registered → throws (from getAdapter)
 
 3. Run `pnpm build` and `pnpm test` from workspace root — must pass
 
@@ -47,10 +47,10 @@ Not required — straightforward delegation with capability check.
 
 ## Acceptance Criteria
 
-- `emailCore.listTemplates(provider, apiKey)` calls `adapter.listTemplates({ apiKey })` and returns its result when `supportsListTemplates` is true and method exists
+- `emailCore.listTemplates(opts)` calls `adapter.listTemplates(opts)` and returns its result when `supportsListTemplates` is true and method exists
 - Adapter with `supportsListTemplates: false` → throws `CapabilityNotSupported`
 - Adapter with `supportsListTemplates: true` but `listTemplates` undefined → throws `CapabilityNotSupported`
-- Unknown provider → throws (Error from getAdapter)
+- No adapter registered → throws (Error from getAdapter)
 - All unit tests pass
 - `pnpm build` passes
 - No TypeScript errors
@@ -61,7 +61,7 @@ Unit tests only:
 - Happy path delegation
 - Capability rejection (supportsListTemplates false)
 - Optional method absent (CapabilityNotSupported)
-- Unknown provider throws
+- No adapter registered throws
 
 ## Boundaries
 
@@ -72,7 +72,7 @@ Unit tests only:
 
 **⚠️ Ask before doing:**
 
-- Changing the method signature (e.g. wrapping apiKey in options object is already specified)
+- Changing the method signature (opts: { apiKey } is specified)
 
 **🚫 Never do:**
 

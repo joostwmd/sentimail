@@ -31,23 +31,23 @@ Not required — straightforward delegation with capability check.
 1. Add methods to `packages/email-core/src/email-core.ts`:
 
    **createApiKey:**
-   - `createApiKey(provider: string, name: string, permission: 'full_access' | 'sending_access', opts: { apiKey: string }): Promise<{ id: string; secret: string }>`
-   - Use `getAdapter(provider)` — throws if provider unknown
+   - `createApiKey(name: string, permission: 'full_access' | 'sending_access'): Promise<{ id: string; secret: string }>`
+   - Use `getAdapter()` — throws if no adapter registered
    - Capability check: if `adapter.capabilities.supportsApiKeyManagement` is false → throw `CapabilityNotSupported`
    - Capability check: if `adapter.createApiKey` is undefined → throw `CapabilityNotSupported`
    - Otherwise: `return adapter.createApiKey(name, permission)` (adapter interface does not currently pass apiKey; Phase 2 Resend adapter may extend usage)
 
    **deleteApiKey:**
-   - `deleteApiKey(provider: string, keyId: string, opts: { apiKey: string }): Promise<void>`
-   - Use `getAdapter(provider)` — throws if provider unknown
+   - `deleteApiKey(keyId: string, opts: { apiKey: string }): Promise<void>`
+   - Use `getAdapter()` — throws if no adapter registered
    - Capability check: if `adapter.capabilities.supportsApiKeyManagement` is false → throw `CapabilityNotSupported`
    - Capability check: if `adapter.deleteApiKey` is undefined → throw `CapabilityNotSupported`
    - Otherwise: `return adapter.deleteApiKey(keyId, { apiKey: opts.apiKey })`
    - Do not catch `ApiKeyDeleteError` — propagate to caller
 
 2. Add unit tests in `packages/email-core/src/__tests__/email-core.test.ts`:
-   - createApiKey: happy path delegation, capability false throws, method absent throws, unknown provider throws
-   - deleteApiKey: happy path delegation, capability false throws, method absent throws, unknown provider throws
+   - createApiKey: happy path delegation, capability false throws, method absent throws, no adapter registered throws
+   - deleteApiKey: happy path delegation, capability false throws, method absent throws, no adapter registered throws
    - deleteApiKey: when adapter throws ApiKeyDeleteError, it propagates to caller
 
 3. Run `pnpm build` and `pnpm test` from workspace root — must pass
@@ -59,11 +59,11 @@ Not required — straightforward delegation with capability check.
 
 ## Acceptance Criteria
 
-- `emailCore.createApiKey(provider, name, permission, { apiKey })` calls `adapter.createApiKey(name, permission)` and returns `{ id, secret }` when `supportsApiKeyManagement` is true and method exists
-- `emailCore.deleteApiKey(provider, keyId, { apiKey })` calls `adapter.deleteApiKey(keyId, { apiKey })` when `supportsApiKeyManagement` is true and method exists
+- `emailCore.createApiKey(name, permission)` calls `adapter.createApiKey(name, permission)` and returns `{ id, secret }` when `supportsApiKeyManagement` is true and method exists
+- `emailCore.deleteApiKey(keyId, { apiKey })` calls `adapter.deleteApiKey(keyId, { apiKey })` when `supportsApiKeyManagement` is true and method exists
 - Adapter with `supportsApiKeyManagement: false` → both methods throw `CapabilityNotSupported`
 - Adapter with capability true but `createApiKey` or `deleteApiKey` undefined → respective method throws `CapabilityNotSupported`
-- Unknown provider → throws (Error from getAdapter)
+- No adapter registered → throws (Error from getAdapter)
 - When adapter throws `ApiKeyDeleteError`, it propagates to the caller
 - All unit tests pass
 - `pnpm build` passes
@@ -72,8 +72,8 @@ Not required — straightforward delegation with capability check.
 ## Testing Scope
 
 Unit tests only:
-- createApiKey: happy path, capability rejection, method absent, unknown provider
-- deleteApiKey: happy path, capability rejection, method absent, unknown provider, ApiKeyDeleteError propagation
+- createApiKey: happy path, capability rejection, method absent, no adapter registered
+- deleteApiKey: happy path, capability rejection, method absent, no adapter registered, ApiKeyDeleteError propagation
 
 ## Boundaries
 

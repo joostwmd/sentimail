@@ -5,7 +5,6 @@ import type { ProviderAdapter } from "@sentimail/shared-types";
 import {
   clearRegistryForTesting,
   getAdapter,
-  listAdapters,
   registerAdapter,
 } from "../registry.js";
 
@@ -20,7 +19,7 @@ function createMockAdapter(id: string): ProviderAdapter {
       supportsApiKeyManagement: false,
       supportsListTemplates: false,
     },
-    send: async () => ({ success: true }),
+    send: async () => ({ success: true, ok: true }),
     verifyAndNormalizeWebhook: async () => ({
       type: "email.received",
       provider: id,
@@ -32,40 +31,29 @@ function createMockAdapter(id: string): ProviderAdapter {
   };
 }
 
-describe("adapter registry", () => {
+describe("adapter registry (single adapter per deployment)", () => {
   afterEach(() => {
     clearRegistryForTesting();
   });
 
   test("registerAdapter stores adapter; getAdapter returns it", () => {
-    const adapter = createMockAdapter("resend");
-    registerAdapter(adapter);
-    expect(getAdapter("resend")).toBe(adapter);
+    const resendAdapter = createMockAdapter("resend");
+    registerAdapter(resendAdapter);
+    expect(getAdapter()).toBe(resendAdapter);
   });
 
-  test("getAdapter with unknown provider throws Error", () => {
-    expect(() => getAdapter("unknown")).toThrow(Error);
-    expect(() => getAdapter("unknown")).toThrow(
-      /No adapter registered for provider: unknown/,
+  test("getAdapter with no adapter registered throws Error", () => {
+    expect(() => getAdapter()).toThrow(Error);
+    expect(() => getAdapter()).toThrow(
+      /No adapter registered\. Configure one adapter at deployment startup\./,
     );
   });
 
-  test("listAdapters returns all registered adapters", () => {
-    const a = createMockAdapter("a");
-    const b = createMockAdapter("b");
-    registerAdapter(a);
-    registerAdapter(b);
-    const list = listAdapters();
-    expect(list).toHaveLength(2);
-    expect(list).toContain(a);
-    expect(list).toContain(b);
-  });
-
-  test("registering same id twice overwrites (last wins)", () => {
+  test("registering a second adapter overwrites the first (last wins)", () => {
     const first = createMockAdapter("resend");
-    const second = createMockAdapter("resend");
+    const second = createMockAdapter("sendgrid");
     registerAdapter(first);
     registerAdapter(second);
-    expect(getAdapter("resend")).toBe(second);
+    expect(getAdapter()).toBe(second);
   });
 });

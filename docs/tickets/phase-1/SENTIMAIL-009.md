@@ -2,41 +2,40 @@
 
 ## Goal
 
-Implement the adapter registry in `packages/email-core`: `registerAdapter()`, `getAdapter()`, and `listAdapters()`. This is the internal storage that maps provider identifiers to `ProviderAdapter` instances.
+Implement the adapter registry in `packages/email-core`: `registerAdapter()` and `getAdapter()`. Single adapter per deployment — only one adapter is registered at startup and available at runtime.
 
 ## Background / Context
 
 - **Depends on:** SENTIMAIL-008 (packages/email-core scaffold must exist)
-- ROADMAP.md Phase 1.2 specifies: registerAdapter(), getAdapter(), listAdapters()
-- The registry is internal—not exported in the public surface (that happens in SENTIMAIL-014)
-- Adapters are keyed by `adapter.id` (e.g. "resend")
+- ROADMAP.md Phase 1.2 specifies: registerAdapter(), getAdapter()
+- Deployment model: self-hosted via Docker, one provider per deployment (e.g. Resend OR Sendgrid)
+- The registry is internal — not exported in the public surface (that happens in SENTIMAIL-014)
 - Core architectural invariant: email-core is the only layer that knows about adapters
 - See [packages/shared-types/src/provider-adapter.ts](packages/shared-types/src/provider-adapter.ts) for the ProviderAdapter interface
 
 ## Tech Stack & Constraints
 
 - TypeScript
-- `Map<string, ProviderAdapter>` for in-memory storage
-- `getAdapter("unknown")` throws a plain `Error` with a clear message
+- Single `ProviderAdapter | null` for in-memory storage (not a Map)
+- `getAdapter()` — no provider parameter; returns the one adapter or throws
+- `getAdapter()` throws plain `Error` with clear message when no adapter registered
 - No persistence — registry is process-scoped
 
 ## Research Step
 
-Not required — simple Map-based registry pattern.
+Not required — simple single-adapter registry pattern.
 
 ## Implementation Plan
 
 1. Create `packages/email-core/src/registry.ts`:
-   - Internal `Map<string, ProviderAdapter>` (not exported)
-   - `registerAdapter(adapter: ProviderAdapter): void` — stores by `adapter.id`, overwrites if same id
-   - `getAdapter(provider: string): ProviderAdapter` — returns adapter or throws `Error` if not found
-   - `listAdapters(): ProviderAdapter[]` — returns array of all registered adapters
+   - Internal single adapter variable (not exported)
+   - `registerAdapter(adapter: ProviderAdapter): void` — stores the adapter, overwrites if called again
+   - `getAdapter(): ProviderAdapter` — returns adapter or throws `Error` if none registered
 
 2. Add unit tests in `packages/email-core/src/__tests__/registry.test.ts`:
    - registerAdapter stores adapter; getAdapter returns it
-   - getAdapter with unknown provider throws Error
-   - listAdapters returns all registered adapters
-   - Registering same id twice overwrites (last wins)
+   - getAdapter with no adapter registered throws Error
+   - Registering a second adapter overwrites the first (last wins)
 
 3. Run `pnpm build` and `pnpm test` from workspace root — must pass
 
@@ -48,22 +47,20 @@ Not required — simple Map-based registry pattern.
 
 ## Acceptance Criteria
 
-- `registerAdapter(adapter)` stores the adapter; subsequent `getAdapter(adapter.id)` returns it
-- `getAdapter("resend")` returns the adapter when "resend" is registered
-- `getAdapter("unknown")` throws `Error` with message indicating provider not found
-- `listAdapters()` returns an array of all registered adapters (e.g. `[adapter1, adapter2]`)
-- Registering an adapter with the same `id` as an existing one overwrites the previous
+- `registerAdapter(adapter)` stores the adapter; subsequent `getAdapter()` returns it
+- `getAdapter()` returns the adapter when one is registered
+- `getAdapter()` throws `Error` with message indicating no adapter registered when none configured
+- Registering a second adapter overwrites the first
 - All unit tests pass
 - `pnpm build` passes
 - No TypeScript errors
 
 ## Testing Scope
 
-Unit tests for all three functions:
+Unit tests:
 - registerAdapter + getAdapter happy path
-- getAdapter with unknown provider throws
-- listAdapters returns correct adapters
-- Overwrite behavior when same id registered twice
+- getAdapter with no adapter registered throws
+- Overwrite behavior when adapter registered twice
 
 ## Boundaries
 
@@ -74,10 +71,11 @@ Unit tests for all three functions:
 
 **⚠️ Ask before doing:**
 
-- Exporting `getAdapter` or `listAdapters` from the package (they remain internal)
+- Exporting `getAdapter` from the package (it remains internal)
 - Adding persistence or external storage
 
 **🚫 Never do:**
 
 - Import from `packages/providers/*` — this package knows only the ProviderAdapter interface
-- Export the internal Map
+- Export the internal adapter storage
+- Support multiple adapters (single-adapter per deployment only)

@@ -1,35 +1,28 @@
 import type { ProviderAdapter } from "@sentimail/shared-types";
 
-const adapterMap = new Map<string, ProviderAdapter>();
+let adapter: ProviderAdapter | null = null;
 
 /**
- * Registers an adapter by its id. Overwrites any existing adapter with the same id.
+ * Registers the single adapter for this deployment. Overwrites any existing registration.
+ * Self-hosted deployments configure one provider at startup; only that adapter is available at runtime.
  */
-export function registerAdapter(adapter: ProviderAdapter): void {
-  adapterMap.set(adapter.id, adapter);
+export function registerAdapter(registeredAdapter: ProviderAdapter): void {
+  adapter = registeredAdapter;
 }
 
 /**
- * Returns the adapter for the given provider id. Throws if not found.
+ * Returns the configured adapter. Throws if none has been registered.
  */
-export function getAdapter(provider: string): ProviderAdapter {
-  const adapter = adapterMap.get(provider);
+export function getAdapter(): ProviderAdapter {
   if (!adapter) {
-    throw new Error(`No adapter registered for provider: ${provider}`);
+    throw new Error("No adapter registered. Configure one adapter at deployment startup.");
   }
   return adapter;
-}
-
-/**
- * Returns an array of all registered adapters.
- */
-export function listAdapters(): ProviderAdapter[] {
-  return [...adapterMap.values()];
 }
 
 /**
  * Clears the registry. For test isolation only — not part of public API.
  */
 export function clearRegistryForTesting(): void {
-  adapterMap.clear();
+  adapter = null;
 }
