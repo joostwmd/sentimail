@@ -1,0 +1,53 @@
+name: sentimail
+
+services:
+  postgres:
+    image: postgres
+    container_name: sentimail-postgres
+    environment:
+      POSTGRES_DB: sentimail
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: password
+    ports:
+      - "5432:5432"
+    volumes:
+      - sentimail_postgres_data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+
+  # Phase 10: Redis — session cache, job queues (e.g. BullMQ), caching layer
+  # redis:
+  #   image: redis:alpine
+  #   container_name: sentimail-redis
+  #   ports:
+  #     - "6379:6379"
+  #   volumes:
+  #     - sentimail_redis_data:/data
+  #   healthcheck:
+  #     test: ["CMD", "redis-cli", "ping"]
+  #     interval: 10s
+  #     timeout: 5s
+  #     retries: 5
+  #   restart: unless-stopped
+
+  # Phase 11: Vault — secrets management for production config, API keys, TLS certs
+  # vault:
+  #   image: hashicorp/vault:latest
+  #   container_name: sentimail-vault
+  #   ports:
+  #     - "8200:8200"
+  #   environment:
+  #     VAULT_DEV_ROOT_TOKEN_ID: root
+  #     VAULT_DEV_LISTEN_ADDRESS: 0.0.0.0:8200
+  #   cap_add:
+  #     - IPC_LOCK
+  #   restart: unless-stopped
+
+volumes:
+  sentimail_postgres_data:
+  # sentimail_redis_data:
+  # sentimail_vault_data:

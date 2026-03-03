@@ -21,6 +21,9 @@
     "db:watch": "turbo -F @sentimail/db db:watch",
     "db:stop": "turbo -F @sentimail/db db:stop",
     "db:down": "turbo -F @sentimail/db db:down",
+    "docker:up": "docker compose up -d",
+    "docker:down": "docker compose down",
+    "docker:logs": "docker compose logs -f",
     "check": "oxlint && oxfmt --write"
   },
   "dependencies": {
