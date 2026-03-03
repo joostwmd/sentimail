@@ -1,4 +1,5 @@
 import {
+  ApiKeyDeleteError,
   CapabilityNotSupported,
   WebhookVerificationError,
 } from "@sentimail/shared-types";
@@ -348,5 +349,166 @@ describe("emailCore.listTemplates", () => {
     await expect(
       emailCore.listTemplates({ apiKey: "sk_test" }),
     ).rejects.toThrow(/No adapter registered/);
+  });
+});
+
+describe("emailCore.createApiKey", () => {
+  afterEach(() => {
+    clearRegistryForTesting();
+  });
+
+  test("delegates to adapter and returns { id, secret } when supportsApiKeyManagement and createApiKey exist", async () => {
+    const expected = { id: "key_123", secret: "sk_live_secret" };
+    const adapter = createMockAdapter({
+      capabilities: {
+        supportsTemplates: false,
+        supportsTemplateSend: false,
+        supportsHtmlSend: true,
+        supportsWebhookVerification: false,
+        supportsApiKeyManagement: true,
+        supportsListTemplates: false,
+      },
+      createApiKey: async (name, permission) => {
+        expect(name).toBe("My API Key");
+        expect(permission).toBe("sending_access");
+        return expected;
+      },
+    });
+    registerAdapter(adapter);
+
+    const got = await emailCore.createApiKey("My API Key", "sending_access");
+
+    expect(got).toEqual(expected);
+  });
+
+  test("throws CapabilityNotSupported when adapter has supportsApiKeyManagement false", async () => {
+    const adapter = createMockAdapter({
+      capabilities: {
+        supportsTemplates: false,
+        supportsTemplateSend: false,
+        supportsHtmlSend: true,
+        supportsWebhookVerification: false,
+        supportsApiKeyManagement: false,
+        supportsListTemplates: false,
+      },
+    });
+    registerAdapter(adapter);
+
+    await expect(
+      emailCore.createApiKey("My Key", "full_access"),
+    ).rejects.toThrow(CapabilityNotSupported);
+  });
+
+  test("throws CapabilityNotSupported when supportsApiKeyManagement is true but createApiKey is absent", async () => {
+    const adapter = createMockAdapter({
+      capabilities: {
+        supportsTemplates: false,
+        supportsTemplateSend: false,
+        supportsHtmlSend: true,
+        supportsWebhookVerification: false,
+        supportsApiKeyManagement: true,
+        supportsListTemplates: false,
+      },
+    });
+    registerAdapter(adapter);
+
+    await expect(
+      emailCore.createApiKey("My Key", "full_access"),
+    ).rejects.toThrow(CapabilityNotSupported);
+  });
+
+  test("throws when no adapter registered", async () => {
+    await expect(
+      emailCore.createApiKey("My Key", "full_access"),
+    ).rejects.toThrow(/No adapter registered/);
+  });
+});
+
+describe("emailCore.deleteApiKey", () => {
+  afterEach(() => {
+    clearRegistryForTesting();
+  });
+
+  test("delegates to adapter when supportsApiKeyManagement and deleteApiKey exist", async () => {
+    const adapter = createMockAdapter({
+      capabilities: {
+        supportsTemplates: false,
+        supportsTemplateSend: false,
+        supportsHtmlSend: true,
+        supportsWebhookVerification: false,
+        supportsApiKeyManagement: true,
+        supportsListTemplates: false,
+      },
+      deleteApiKey: async (keyId, opts) => {
+        expect(keyId).toBe("key_123");
+        expect(opts.apiKey).toBe("sk_test");
+      },
+    });
+    registerAdapter(adapter);
+
+    await emailCore.deleteApiKey("key_123", { apiKey: "sk_test" });
+  });
+
+  test("throws CapabilityNotSupported when adapter has supportsApiKeyManagement false", async () => {
+    const adapter = createMockAdapter({
+      capabilities: {
+        supportsTemplates: false,
+        supportsTemplateSend: false,
+        supportsHtmlSend: true,
+        supportsWebhookVerification: false,
+        supportsApiKeyManagement: false,
+        supportsListTemplates: false,
+      },
+    });
+    registerAdapter(adapter);
+
+    await expect(
+      emailCore.deleteApiKey("key_123", { apiKey: "sk_test" }),
+    ).rejects.toThrow(CapabilityNotSupported);
+  });
+
+  test("throws CapabilityNotSupported when supportsApiKeyManagement is true but deleteApiKey is absent", async () => {
+    const adapter = createMockAdapter({
+      capabilities: {
+        supportsTemplates: false,
+        supportsTemplateSend: false,
+        supportsHtmlSend: true,
+        supportsWebhookVerification: false,
+        supportsApiKeyManagement: true,
+        supportsListTemplates: false,
+      },
+    });
+    registerAdapter(adapter);
+
+    await expect(
+      emailCore.deleteApiKey("key_123", { apiKey: "sk_test" }),
+    ).rejects.toThrow(CapabilityNotSupported);
+  });
+
+  test("throws when no adapter registered", async () => {
+    await expect(
+      emailCore.deleteApiKey("key_123", { apiKey: "sk_test" }),
+    ).rejects.toThrow(/No adapter registered/);
+  });
+
+  test("ApiKeyDeleteError from adapter propagates to caller", async () => {
+    const adapter = createMockAdapter({
+      capabilities: {
+        supportsTemplates: false,
+        supportsTemplateSend: false,
+        supportsHtmlSend: true,
+        supportsWebhookVerification: false,
+        supportsApiKeyManagement: true,
+        supportsListTemplates: false,
+      },
+      deleteApiKey: async () => {
+        throw new ApiKeyDeleteError("Key not found");
+      },
+    });
+    registerAdapter(adapter);
+
+    await expect(
+      emailCore.deleteApiKey("key_123", { apiKey: "sk_test" }),
+    ).rejects.toThrow(ApiKeyDeleteError);
   });
 });

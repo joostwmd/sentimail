@@ -69,4 +69,46 @@ export const emailCore = {
 
     return adapter.listTemplates(opts);
   },
+
+  async createApiKey(
+    name: string,
+    permission: "full_access" | "sending_access",
+  ): Promise<{ id: string; secret: string }> {
+    const adapter = getAdapter();
+
+    if (!adapter.capabilities.supportsApiKeyManagement) {
+      throw new CapabilityNotSupported(
+        "Provider does not support API key management",
+      );
+    }
+
+    if (adapter.createApiKey == null) {
+      throw new CapabilityNotSupported(
+        "Provider does not implement createApiKey",
+      );
+    }
+
+    return adapter.createApiKey(name, permission);
+  },
+
+  async deleteApiKey(
+    keyId: string,
+    opts: { apiKey: string },
+  ): Promise<void> {
+    const adapter = getAdapter();
+
+    if (!adapter.capabilities.supportsApiKeyManagement) {
+      throw new CapabilityNotSupported(
+        "Provider does not support API key management",
+      );
+    }
+
+    if (adapter.deleteApiKey == null) {
+      throw new CapabilityNotSupported(
+        "Provider does not implement deleteApiKey",
+      );
+    }
+
+    return adapter.deleteApiKey(keyId, { apiKey: opts.apiKey });
+  },
 };
