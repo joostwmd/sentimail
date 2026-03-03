@@ -1,5 +1,6 @@
 import {
   type EmailPayload,
+  type NormalizedWebhookEvent,
   type SendResult,
   CapabilityNotSupported,
 } from "@sentimail/shared-types";
@@ -7,6 +8,22 @@ import {
 import { getAdapter } from "./registry.js";
 
 export const emailCore = {
+  async verifyAndNormalizeWebhook(
+    rawBody: string,
+    headers: Record<string, string>,
+    webhookSecret: string,
+  ): Promise<NormalizedWebhookEvent> {
+    const adapter = getAdapter();
+
+    if (!adapter.capabilities.supportsWebhookVerification) {
+      throw new CapabilityNotSupported(
+        "Provider does not support webhook verification",
+      );
+    }
+
+    return adapter.verifyAndNormalizeWebhook(rawBody, headers, webhookSecret);
+  },
+
   async sendEmail(
     _orgId: string,
     payload: EmailPayload,

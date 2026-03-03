@@ -1,5 +1,12 @@
-import { CapabilityNotSupported } from "@sentimail/shared-types";
-import type { ProviderAdapter, SendResult } from "@sentimail/shared-types";
+import {
+  CapabilityNotSupported,
+  WebhookVerificationError,
+} from "@sentimail/shared-types";
+import type {
+  NormalizedWebhookEvent,
+  ProviderAdapter,
+  SendResult,
+} from "@sentimail/shared-types";
 import { afterEach, describe, expect, test } from "vitest";
 
 import { emailCore } from "../email-core.js";
@@ -169,5 +176,97 @@ describe("emailCore.sendEmail", () => {
     });
 
     expect(got.ok).toBe(true);
+  });
+});
+
+describe("emailCore.verifyAndNormalizeWebhook", () => {
+  afterEach(() => {
+    clearRegistryForTesting();
+  });
+
+  test("delegates to adapter and returns NormalizedWebhookEvent when supportsWebhookVerification is true", async () => {
+    const expected: NormalizedWebhookEvent = {
+      type: "email.sent",
+      provider: "resend",
+      providerEventId: "evt_123",
+      timestamp: "2025-03-03T12:00:00.000Z",
+      payload: { emailId: "em_1", from: "noreply@example.com" },
+      raw: {},
+    };
+
+    const adapter = createMockAdapter({
+      capabilities: {
+        supportsTemplates: false,
+        supportsTemplateSend: false,
+        supportsHtmlSend: true,
+        supportsWebhookVerification: true,
+        supportsApiKeyManagement: false,
+        supportsListTemplates: false,
+      },
+      verifyAndNormalizeWebhook: async (
+        rawBody,
+        headers,
+        webhookSecret,
+      ) => {
+        expect(rawBody).toBe("raw-body-string");
+        expect(headers).toEqual({ "svix-signature": "sig_123" });
+        expect(webhookSecret).toBe("whsec_secret");
+        return expected;
+      },
+    });
+    registerAdapter(adapter);
+
+    const got = await emailCore.verifyAndNormalizeWebhook(
+      "raw-body-string",
+      { "svix-signature": "sig_123" },
+      "whsec_secret",
+    );
+
+    expect(got).toEqual(expected);
+  });
+
+  test("throws CapabilityNotSupported when adapter lacks supportsWebhookVerification", async () => {
+    const adapter = createMockAdapter({
+      capabilities: {
+        supportsTemplates: false,
+        supportsTemplateSend: false,
+        supportsHtmlSend: true,
+        supportsWebhookVerification: false,
+        supportsApiKeyManagement: false,
+        supportsListTemplates: false,
+      },
+    });
+    registerAdapter(adapter);
+
+    await expect(
+      emailCore.verifyAndNormalizeWebhook("body", {}, "secret"),
+    ).rejects.toThrow(CapabilityNotSupported);
+  });
+
+  test("throws when no adapter registered", async () => {
+    await expect(
+      emailCore.verifyAndNormalizeWebhook("body", {}, "secret"),
+    ).rejects.toThrow(/No adapter registered/);
+  });
+
+  test("WebhookVerificationError from adapter propagates to caller", async () => {
+    const adapter = createMockAdapter({
+      capabilities: {
+        supportsTemplates: false,
+        supportsTemplateSend: false,
+        supportsHtmlSend: true,
+        supportsWebhookVerification: true,
+        supportsApiKeyManagement: false,
+        supportsListTemplates: false,
+      },
+      verifyAndNormalizeWebhook: async () => {
+        throw new WebhookVerificationError("Invalid signature");
+      },
+    });
+    registerAdapter(adapter);
+
+    await expect(
+      emailCore.verifyAndNormalizeWebhook("body", {}, "secret"),
+    ).rejects.toThrow(WebhookVerificationError);
   });
 });
