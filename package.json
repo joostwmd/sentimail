@@ -18,6 +18,7 @@
     "db:push": "turbo -F @sentimail/db db:push",
     "db:studio": "turbo -F @sentimail/db db:studio",
     "db:generate": "turbo -F @sentimail/db db:generate",
+    "db:generate-auth": "cd apps/server && npx better-auth generate --yes --config ../../packages/auth/src/index.ts --output ../../packages/db/src/schema/auth.ts",
     "db:migrate": "turbo -F @sentimail/db db:migrate",
     "db:start": "turbo -F @sentimail/db db:start",
     "db:watch": "turbo -F @sentimail/db db:watch",
