@@ -1,4 +1,5 @@
 import {
+  ApiKeyDeleteError,
   ProviderAuthError,
   ProviderRateLimitError,
   ProviderServerError,
@@ -181,6 +182,17 @@ export const resendAdapter = {
       id: data.id,
       secret: data.token,
     };
+  },
+
+  async deleteApiKey(keyId: string, opts: { apiKey: string }): Promise<void> {
+    const resend = new Resend(opts.apiKey);
+    const { error } = await resend.apiKeys.remove(keyId);
+
+    if (error) {
+      const message =
+        (error as { message?: string }).message ?? "Unknown Resend error";
+      throw new ApiKeyDeleteError(message);
+    }
   },
 
   async verifyAndNormalizeWebhook(

@@ -1,6 +1,9 @@
 {
   "name": "@sentimail/providers-resend",
   "type": "module",
+  "scripts": {
+    "test": "vitest run"
+  },
   "exports": {
     ".": {
       "default": "./src/index.ts"
