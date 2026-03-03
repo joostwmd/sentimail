@@ -3,6 +3,7 @@ import {
   WebhookVerificationError,
 } from "@sentimail/shared-types";
 import type {
+  NormalizedTemplate,
   NormalizedWebhookEvent,
   ProviderAdapter,
   SendResult,
@@ -268,5 +269,84 @@ describe("emailCore.verifyAndNormalizeWebhook", () => {
     await expect(
       emailCore.verifyAndNormalizeWebhook("body", {}, "secret"),
     ).rejects.toThrow(WebhookVerificationError);
+  });
+});
+
+describe("emailCore.listTemplates", () => {
+  afterEach(() => {
+    clearRegistryForTesting();
+  });
+
+  test("delegates to adapter and returns NormalizedTemplate[] when supportsListTemplates and listTemplates exist", async () => {
+    const templates: NormalizedTemplate[] = [
+      {
+        providerTemplateId: "tmpl_1",
+        name: "Welcome",
+        alias: "welcome",
+        createdAt: "2025-03-03T12:00:00.000Z",
+      },
+    ];
+
+    const adapter = createMockAdapter({
+      capabilities: {
+        supportsTemplates: false,
+        supportsTemplateSend: false,
+        supportsHtmlSend: true,
+        supportsWebhookVerification: false,
+        supportsApiKeyManagement: false,
+        supportsListTemplates: true,
+      },
+      listTemplates: async (opts) => {
+        expect(opts.apiKey).toBe("sk_test");
+        return templates;
+      },
+    });
+    registerAdapter(adapter);
+
+    const got = await emailCore.listTemplates({ apiKey: "sk_test" });
+
+    expect(got).toEqual(templates);
+  });
+
+  test("throws CapabilityNotSupported when adapter has supportsListTemplates false", async () => {
+    const adapter = createMockAdapter({
+      capabilities: {
+        supportsTemplates: false,
+        supportsTemplateSend: false,
+        supportsHtmlSend: true,
+        supportsWebhookVerification: false,
+        supportsApiKeyManagement: false,
+        supportsListTemplates: false,
+      },
+    });
+    registerAdapter(adapter);
+
+    await expect(
+      emailCore.listTemplates({ apiKey: "sk_test" }),
+    ).rejects.toThrow(CapabilityNotSupported);
+  });
+
+  test("throws CapabilityNotSupported when supportsListTemplates is true but listTemplates is absent", async () => {
+    const adapter = createMockAdapter({
+      capabilities: {
+        supportsTemplates: false,
+        supportsTemplateSend: false,
+        supportsHtmlSend: true,
+        supportsWebhookVerification: false,
+        supportsApiKeyManagement: false,
+        supportsListTemplates: true,
+      },
+    });
+    registerAdapter(adapter);
+
+    await expect(
+      emailCore.listTemplates({ apiKey: "sk_test" }),
+    ).rejects.toThrow(CapabilityNotSupported);
+  });
+
+  test("throws when no adapter registered", async () => {
+    await expect(
+      emailCore.listTemplates({ apiKey: "sk_test" }),
+    ).rejects.toThrow(/No adapter registered/);
   });
 });

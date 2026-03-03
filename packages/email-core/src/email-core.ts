@@ -1,5 +1,6 @@
 import {
   type EmailPayload,
+  type NormalizedTemplate,
   type NormalizedWebhookEvent,
   type SendResult,
   CapabilityNotSupported,
@@ -49,5 +50,23 @@ export const emailCore = {
     }
 
     return adapter.send(payload, { apiKey: opts.apiKey });
+  },
+
+  async listTemplates(opts: { apiKey: string }): Promise<NormalizedTemplate[]> {
+    const adapter = getAdapter();
+
+    if (!adapter.capabilities.supportsListTemplates) {
+      throw new CapabilityNotSupported(
+        "Provider does not support listing templates",
+      );
+    }
+
+    if (adapter.listTemplates == null) {
+      throw new CapabilityNotSupported(
+        "Provider does not implement listTemplates",
+      );
+    }
+
+    return adapter.listTemplates(opts);
   },
 };
