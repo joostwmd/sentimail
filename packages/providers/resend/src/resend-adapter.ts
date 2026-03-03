@@ -6,6 +6,7 @@ import {
 } from "@sentimail/shared-types";
 import type {
   EmailPayload,
+  NormalizedTemplate,
   NormalizedWebhookEvent,
   ProviderAdapter,
   SendResult,
@@ -69,6 +70,75 @@ export const resendAdapter = {
     };
   },
 
+  async listTemplates(opts: { apiKey: string }): Promise<NormalizedTemplate[]> {
+    const resend = new Resend(opts.apiKey);
+    const limit = 100;
+    const allTemplates: NormalizedTemplate[] = [];
+    let after: string | undefined;
+
+    // eslint-disable-next-line no-constant-condition
+    while (true) {
+      const path =
+        "/templates" +
+        buildTemplatesQueryString({ limit, after });
+      const { data, error } = await (resend as { get: (path: string) => Promise<{ data: unknown; error: unknown }> }).get(path);
+
+      if (error) {
+        const err = error as { statusCode?: number; message?: string };
+        const statusCode = err.statusCode ?? 0;
+        const message = err.message ?? "Unknown Resend error";
+
+        if (statusCode === 401) {
+          throw new ProviderAuthError(message);
+        }
+        if (statusCode === 429) {
+          throw new ProviderRateLimitError(message);
+        }
+        if (statusCode >= 500) {
+          throw new ProviderServerError(message);
+        }
+
+        // Other 4xx — throw; empty array is for successful empty results only
+        throw new Error(message);
+      }
+
+      const list = data as {
+        data?: Array<{
+          id?: string;
+          name?: string;
+          alias?: string;
+          created_at?: string;
+        }>;
+        has_more?: boolean;
+      } | null;
+
+      if (!list?.data) {
+        break;
+      }
+
+      for (const t of list.data) {
+        if (t?.id && t?.name != null && t?.created_at != null) {
+          allTemplates.push({
+            providerTemplateId: t.id,
+            name: String(t.name),
+            ...(t.alias != null && { alias: String(t.alias) }),
+            createdAt: t.created_at,
+          });
+        }
+      }
+
+      if (!list.has_more || list.data.length === 0) {
+        break;
+      }
+
+      const lastId = list.data[list.data.length - 1]?.id;
+      if (!lastId) break;
+      after = lastId;
+    }
+
+    return allTemplates;
+  },
+
   async verifyAndNormalizeWebhook(
     rawBody: string,
     headers: Record<string, string>,
@@ -127,6 +197,19 @@ function mapResendToNormalized(
     },
     raw: payload,
   };
+}
+
+function buildTemplatesQueryString(params: {
+  limit: number;
+  after?: string;
+}): string {
+  const search = new URLSearchParams();
+  search.set("limit", String(params.limit));
+  if (params.after) {
+    search.set("after", params.after);
+  }
+  const qs = search.toString();
+  return qs ? `?${qs}` : "";
 }
 
 function buildResendPayload(payload: EmailPayload): CreateEmailOptions {
