@@ -10,6 +10,7 @@ export const env = createEnv({
     CORS_ORIGIN: z.url(),
     NODE_ENV: z.enum(["development", "production", "test"]).default("development"),
     MAIL_PROVIDER: z.enum(["resend"]),
+    TEST_EMAIL_RECIPIENT: z.email().optional(),
   },
   runtimeEnv: process.env,
   emptyStringAsUndefined: true,
