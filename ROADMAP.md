@@ -306,7 +306,7 @@ Phase 7 — Gateway Proxy + Client SDK
 
 7.5 — Gateway auth middleware: validate x-gateway-key header against GATEWAY_SECRET
 
-7.6 — Add sent_emails table: id, org_id, provider, provider_message_id, from, to (text), subject, template_id, sent_via_gateway (bool), raw_provider_response (jsonb), sent_at
+7.6 — Add sent_emails table: id, org_id, provider, provider_message_id, from, to (text), subject, template_id, sent_via_gateway (bool), raw_provider_response (jsonb), sent_at. Include `is_system: boolean` for emails sent from SYSTEM_FROM_EMAIL or with x-sentimail-system metadata.
 
 7.7 — Log every successful send to sent_emails
 
@@ -315,7 +315,7 @@ Phase 7 — Gateway Proxy + Client SDK
 Phase 8 — Monitoring Analysis
 8.1 — Add allowed_link_domains table. tRPC: allowedDomains.list/add/remove
 
-8.2 — Analysis service (triggered on each stored NormalizedWebhookEvent):
+8.2 — Analysis service (triggered on each stored NormalizedWebhookEvent): Skip passedGatewayCheck and passedTemplateCheck when sent_emails.is_system = true or from = SYSTEM_FROM_EMAIL. Otherwise:
 
 payload.emailId → look up sent_emails.provider_message_id — flag if missing or sent_via_gateway: false
 payload.templateId → check against active templates

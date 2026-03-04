@@ -25,6 +25,10 @@ First, install the dependencies:
 pnpm install
 ```
 
+## System emails
+
+Sentimail sends internal emails (invites, verification, password reset) using `SYSTEM_FROM_EMAIL` and `SYSTEM_EMAIL_API_KEY`. These bypass the gateway and are sent directly via the Resend adapter. When events flow back via Resend webhooks, the Phase 8 analysis engine treats emails from `SYSTEM_FROM_EMAIL` as trusted — it skips `passedGatewayCheck` and `passedTemplateCheck` to avoid false positives for fraud detection. Phase 7 will add an `is_system` flag to the `sent_emails` table when logging system-originated sends.
+
 ## User Access (Invite-only)
 
 Sign-up is **invite-only**. Users cannot self-register without a pending organization invitation. Admins and owners must invite members via the organization UI. Seed admin creation (first-run setup) bypasses this and is created server-side.
