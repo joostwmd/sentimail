@@ -6,7 +6,7 @@ import { ac, admin, member, owner } from "@sentimail/permissions";
 import { APIError, createAuthMiddleware } from "better-auth/api";
 import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
-import { organization } from "better-auth/plugins/organization";
+import { organization as orgPlugin } from "better-auth/plugins/organization";
 import { and, eq, gt } from "drizzle-orm";
 
 export const auth = betterAuth({
@@ -22,6 +22,11 @@ export const auth = betterAuth({
         });
       }
 
+      // Seed: server-side signUpEmail passes X-Seed header with BETTER_AUTH_SECRET to bypass invite-only
+      const seedToken = ctx.headers?.get?.("x-seed");
+      if (seedToken === env.BETTER_AUTH_SECRET) {
+        return;
+      }
 
       const normalizedEmail = email.toLowerCase().trim();
       const [pendingInvite] = await db
@@ -61,7 +66,7 @@ export const auth = betterAuth({
     },
   },
   plugins: [
-    organization({
+    orgPlugin({
       allowUserToCreateOrganization: false,
       ac,
       roles: { owner, admin, member },

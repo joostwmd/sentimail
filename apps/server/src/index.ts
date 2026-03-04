@@ -2,7 +2,7 @@ import { trpcServer } from "@hono/trpc-server";
 import { createContext } from "@sentimail/api/context";
 import { appRouter } from "@sentimail/api/routers/index";
 import { auth } from "@sentimail/auth";
-import { bootstrapOrgAndAdmin } from "./bootstrap";
+import { seedOrgAndAdmin } from "./seed";
 import { env } from "@sentimail/env/server";
 import { Hono } from "hono";
 import { cors } from "hono/cors";
@@ -40,7 +40,7 @@ app.get("/", (c) => {
 import { serve } from "@hono/node-server";
 
 async function main() {
-  await bootstrapOrgAndAdmin();
+  await seedOrgAndAdmin();
   serve(
     {
       fetch: app.fetch,

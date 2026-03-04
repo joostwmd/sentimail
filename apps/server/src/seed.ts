@@ -17,13 +17,18 @@ function slugify(name: string): string {
 }
 
 /**
- * On first run (no org in DB), create org and admin from env vars.
+ * On first run (no org in DB), seed org and admin from env vars.
  * Idempotent: skips when org already exists.
+ *
+ * Admin creation uses auth.api.signUpEmail with an X-Seed header set to BETTER_AUTH_SECRET.
+ * The invite-only hook in auth checks for this header and allows the request when it matches,
+ * so seeding can create the first admin without a pending invitation. This is an explicit
+ * opt-in: only our server (which holds the secret) can send valid seed requests.
  */
-export async function bootstrapOrgAndAdmin(): Promise<void> {
+export async function seedOrgAndAdmin(): Promise<void> {
   const orgCount = await db.select().from(organization).limit(1);
   if (orgCount.length > 0) {
-    console.log("Bootstrap skipped — org already exists");
+    console.log("Seed skipped — org already exists");
     return;
   }
 
@@ -33,7 +38,7 @@ export async function bootstrapOrgAndAdmin(): Promise<void> {
 
   if (!email || !password || !orgName) {
     console.warn(
-      "Bootstrap skipped — ADMIN_EMAIL, ADMIN_PASSWORD, and ORG_NAME must be set when no organization exists"
+      "Seed skipped — ADMIN_EMAIL, ADMIN_PASSWORD, and ORG_NAME must be set when no organization exists"
     );
     return;
   }
@@ -45,10 +50,13 @@ export async function bootstrapOrgAndAdmin(): Promise<void> {
         password,
         name: email.split("@")[0] || "Admin",
       },
+      headers: new Headers({
+        "X-Seed": env.BETTER_AUTH_SECRET,
+      }),
     });
 
     if (!user) {
-      console.error("Bootstrap failed — could not create admin user");
+      console.error("Seed failed — could not create admin user");
       return;
     }
 
@@ -63,7 +71,7 @@ export async function bootstrapOrgAndAdmin(): Promise<void> {
     });
     // createOrganization adds userId as owner by default (creatorRole)
 
-    console.log("Bootstrap complete: org and admin created");
+    console.log("Seed complete: org and admin created");
   } catch (err) {
     const message = err instanceof Error ? err.message : String(err);
     if (
@@ -71,9 +79,9 @@ export async function bootstrapOrgAndAdmin(): Promise<void> {
       message.includes("duplicate") ||
       message.toLowerCase().includes("unique")
     ) {
-      console.warn("Bootstrap skipped — user or org may already exist:", message);
+      console.warn("Seed skipped — user or org may already exist:", message);
       return;
     }
-    console.error("Bootstrap failed:", err);
+    console.error("Seed failed:", err);
   }
 }

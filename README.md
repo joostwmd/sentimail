@@ -27,7 +27,7 @@ pnpm install
 
 ## User Access (Invite-only)
 
-Sign-up is **invite-only**. Users cannot self-register without a pending organization invitation. Admins and owners must invite members via the organization UI. Bootstrap admin creation (first-run setup) bypasses this and is created server-side.
+Sign-up is **invite-only**. Users cannot self-register without a pending organization invitation. Admins and owners must invite members via the organization UI. Seed admin creation (first-run setup) bypasses this and is created server-side.
 
 ## Database Setup
 
