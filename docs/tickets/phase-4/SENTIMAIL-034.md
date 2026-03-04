@@ -1,85 +1,75 @@
-# SENTIMAIL-034 — Auth email transport via email-core
+# SENTIMAIL-034 — Organization UI (members, invitations, accept-invitation)
 
 ## Goal
 
-Wire Better Auth callbacks (`sendVerificationEmail`, `sendResetPassword`, `sendInvitationEmail`) to `emailCore.sendEmail()` using system-level env config. System emails use `SYSTEM_EMAIL_API_KEY` and `SYSTEM_FROM_EMAIL` — independent of per-org provider_configs. When the key is not set, log a warning and print the link to console (n8n-style manual fallback).
+Build `/settings/organization` and `/accept-invitation` routes with a full members table (list, invite, change role, remove), pending invitations list, and accept-invitation card. Components are adapted from better-auth-ui; use `authClient` directly, no AuthUIContext or teams.
 
 ## Background / Context
 
-- Plan: Auth emails (verification, reset, invites) must be sent via email-core, not direct Resend import (architectural invariant)
-- System emails are separate from org provider configs — avoids bootstrap chicken-and-egg (no provider_config row at first run)
-- Phase 7 upgrade path: `system-email.ts` can later be swapped to use `SentimailClient` → gateway for unified audit trail
-- Bootstrap admin creation (SENTIMAIL-033) never triggers sendVerificationEmail — no circular dependency at boot
+- Depends on SENTIMAIL-030 (organization plugin + RBAC), SENTIMAIL-037 (auth client + _authenticated layout)
+- better-auth-ui provides reference implementations at [github.com/better-auth-ui/better-auth-ui](https://github.com/better-auth-ui/better-auth-ui/tree/main/src/components/organization)
+- We adapt components to use `authClient` from `@/lib/auth-client` and `useQuery` from React Query; no localization, no teams, no create-org flow
 
 ## Tech Stack & Constraints
 
-- `@sentimail/email-core` — `emailCore.sendEmail(orgId, payload, { apiKey })`
-- System emails: use a synthetic orgId or pass-through — email-core sends via the registered adapter (Resend) with the given apiKey
-- Never import `@sentimail/providers-resend` directly
-
-## Research Step
-
-Before implementing, use Context7 or Better Auth docs to verify:
-
-- `emailVerification.sendVerificationEmail` — callback signature: `({ user, url }) => Promise<void>`
-- `emailAndPassword.sendResetPassword` — callback signature
-- `organization.sendInvitationEmail(data)` — data shape: `email`, `inviter`, `organization`, `id` (invitationId), etc.
-- email-core `sendEmail` — does it require orgId? Check interface for system/global sends
-
-Summarize findings in 3–5 bullet points before proceeding.
+- `authClient` from `@/lib/auth-client` (Better Auth client with organization plugin)
+- `useQuery` from `@tanstack/react-query` for data fetching
+- shadcn components: card, dialog, select, form, avatar, badge, dropdown-menu, button
+- `sonner` for toasts
 
 ## Implementation Plan
 
-1. Add env vars to `.env.example`:
-   - `SYSTEM_EMAIL_API_KEY=` — Resend API key (or provider key) for system/auth emails
-   - `SYSTEM_FROM_EMAIL=` — from address for all system emails (e.g. `noreply@yourdomain.com`)
+1. Create `apps/web/src/components/organization/` directory
 
-2. Create `apps/server/src/system-email.ts`:
-   - `sendSystemEmail({ to, subject, html })` — reads SYSTEM_EMAIL_API_KEY, SYSTEM_FROM_EMAIL from env
-   - If SYSTEM_EMAIL_API_KEY not set: log warning, return (caller may log link to console)
-   - Call `emailCore.sendEmail(...)` with system apiKey — check email-core API for orgId requirement (may need a placeholder or special handling for system sends)
-   - Export `sendSystemEmail`
+2. Implement organization components (adapted from better-auth-ui, English labels only):
+   - `organization-members-card.tsx` — card with "Invite member" button (gated on `authClient.organization.hasPermission` for invitation create); renders `MemberCell` per member
+   - `member-cell.tsx` — avatar, name, email, role badge, dropdown (Update Role / Remove)
+   - `invite-member-dialog.tsx` — email input, role select (owner/admin/member); `authClient.organization.inviteMember()`; invalidate queries on success
+   - `update-member-role-dialog.tsx` — role select; `authClient.organization.updateMemberRole()`; owner can assign owner, admin cannot
+   - `remove-member-dialog.tsx` — confirm dialog; `authClient.organization.removeMember()`
+   - `organization-invitations-card.tsx` — card listing pending invitations; renders `InvitationCell` per invite
+   - `invitation-cell.tsx` — invitee email, role badge, "Cancel" button; `authClient.organization.cancelInvitation()`
+   - `accept-invitation-card.tsx` — reads `invitationId` from URL search params; Accept/Reject; `acceptInvitation` / `rejectInvitation`; redirect on accept
+   - `delete-organization-card.tsx` — danger-zone card; only if `hasPermission({ organization: ["delete"] })`; opens dialog
+   - `delete-organization-dialog.tsx` — name-confirmation; `authClient.organization.deleteOrganization()`; redirect on success
 
-3. In `apps/server/src/auth.ts`, wire callbacks:
-   - `emailVerification.sendVerificationEmail`: call `sendSystemEmail({ to: user.email, subject: "Verify your email", html: \`Click: ${url}\` })`; if send skipped, log url
-   - `emailAndPassword.sendResetPassword`: same pattern
-   - `organization.sendInvitationEmail(data)`: build invite link `{baseURL}/accept-invitation/{data.id}`, call `sendSystemEmail`, or log link if no key
+3. Create route `src/routes/accept-invitation.tsx` (public):
+   - Renders `AcceptInvitationCard`
+   - Read `invitationId` from search params; if missing, redirect and toast error
 
-4. Ensure Resend adapter is registered at server startup (already done in Phase 3) — email-core must have an adapter to dispatch to
+4. Create route `src/routes/_authenticated/settings/organization.tsx` (protected):
+   - Composes: `OrganizationMembersCard`, `OrganizationInvitationsCard`, `DeleteOrganizationCard`
+   - Needs current org: use `authClient.getSession()` then `authClient.organization.listOrganizations()` or active org from session
 
 ## Files / Areas to Touch
 
-- `apps/server/src/system-email.ts` — new helper
-- `apps/server/src/auth.ts` — wire all three callbacks
-- `.env.example` — SYSTEM_EMAIL_API_KEY, SYSTEM_FROM_EMAIL
+- `apps/web/src/components/organization/*.tsx` — all new
+- `apps/web/src/routes/accept-invitation.tsx` — new
+- `apps/web/src/routes/_authenticated/settings/organization.tsx` — new
 
 ## Acceptance Criteria
 
-- Verification emails sent via email-core when SYSTEM_EMAIL_API_KEY is set
-- Reset password emails sent via email-core when key is set
-- Invitation emails sent via email-core when key is set
-- When key not set: no throw; log warning + log link to console for manual use
-- No direct import of providers/resend
+- `/settings/organization` shows members table with invite button, role badges, update/remove actions
+- Pending invitations listed with cancel button
+- Delete organization card visible to owner only
+- `/accept-invitation?invitationId=...` shows accept/reject card; redirects on action
+- All components use `authClient` directly; no AuthUIContext
 - `pnpm build` passes
 
 ## Testing Scope
 
-Manual: set SYSTEM_EMAIL_API_KEY, trigger verification/invite/reset — verify email received. Unset key — verify fallback logging. Unit test for sendSystemEmail conditional logic acceptable.
+Manual: invite member, update role, remove member, cancel invitation, accept/reject invitation, delete org (as owner).
 
 ## Boundaries
 
 **✅ Always do without asking:**
 
-- Use email-core only; never provider packages
-- Fallback to console log when key missing
-- Stay within listed files
-
-**⚠️ Ask before doing:**
-
-- Adding a separate SMTP transport for auth (out of scope — use Resend via email-core)
-- Changing email-core to support "system" sends without orgId (if required)
+- Use authClient and useQuery; stay within apps/web
+- Exclude team-related and create-organization components
+- Use shadcn components; sonner for toasts
 
 **🚫 Never do:**
 
-- Import from packages/providers/resend
-- Store or log raw API keys
+- Add AuthUIContext or localization system
+- Add team/workspace features
+- Add create-organization flow

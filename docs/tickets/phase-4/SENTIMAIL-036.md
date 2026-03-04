@@ -1,98 +1,56 @@
-# SENTIMAIL-036 — Auth client + protected routes in web
+# SENTIMAIL-036 — System email trust contract
 
 ## Goal
 
-Create the Better Auth client in `apps/web` with the organization plugin and custom RBAC. Add sign-in and sign-up pages, and an auth guard that redirects unauthenticated users to sign-in. All dashboard routes require a session; sign-in and sign-up are public.
+Establish the contract that emails sent from `SYSTEM_FROM_EMAIL` are trusted system emails. Document that Phase 7 `sent_emails` table will include `is_system: boolean`, and Phase 8 analysis will skip `passedGatewayCheck` and `passedTemplateCheck` for those emails. No code or DB changes in this ticket — documentation and ROADMAP annotations only.
 
 ## Background / Context
 
-- ROADMAP.md Phase 4.7 specifies: Auth client in apps/web, sign-in/sign-up pages, auth guard on all routes
-- Client must use `organizationClient({ ac, roles })` — imports from `@sentimail/permissions`
-- Sign-up page is shown only when arriving via invite link; pre-fill email from token/query param when available
-- Session provider wraps the app; `useSession` used for auth state
-
-## Tech Stack & Constraints
-
-- `better-auth/client` or `better-auth/react`
-- `organizationClient` from `better-auth/client/plugins`
-- `@sentimail/permissions` for ac and roles
-- React Router or equivalent for routes
-
-## Research Step
-
-Before implementing, use Context7 or Better Auth docs to verify:
-
-- `createAuthClient` — baseURL, plugins array
-- `organizationClient({ ac, roles })` — must match server
-- `useSession()` — returns `{ data, isPending, error }`
-- Sign-in: `signIn.email({ email, password })`
-- Sign-up: `signUp.email({ email, password, name })`
-- Accept invitation: `organization.acceptInvitation({ invitationId })` — call after sign-up when arriving via invite
-
-Summarize findings in 3–5 bullet points before proceeding.
+- Sentimail sends its own emails (invites, verification, reset) — these bypass the gateway and are sent directly. When they flow back via Resend webhooks, the analysis engine would otherwise flag them as "not sent via gateway" or "unknown template"
+- Contract: emails from `SYSTEM_FROM_EMAIL` are auto-trusted; Phase 8 will bypass fraud checks for them
+- Phase 7 will add `is_system` to `sent_emails` when logging system-originated sends (or when routing via gateway with metadata)
+- This ticket documents the contract so Phase 7 and Phase 8 implementers know the rules
 
 ## Implementation Plan
 
-1. Create `apps/web/src/lib/auth-client.ts`:
-   - Import `createAuthClient` from `better-auth/client` (or react)
-   - Import `organizationClient` from `better-auth/client/plugins`
-   - Import `ac`, `owner`, `admin`, `member` from `@sentimail/permissions`
-   - `createAuthClient({ baseURL: "...", plugins: [organizationClient({ ac, roles: { owner, admin, member } })] })`
-   - Export client
+1. Update `.env.example`:
+   - Add or clarify comment on `SYSTEM_FROM_EMAIL`: "All system emails (invites, verification, reset) use this address. Phase 8 analysis auto-trusts this sender and skips gateway/template checks."
 
-2. Add sign-in page `apps/web/src/pages/sign-in.tsx` (or equivalent route):
-   - Form: email, password
-   - On submit: `authClient.signIn.email({ email, password })`
-   - Redirect to dashboard on success; show error on failure
+2. Add "System emails" section to `README.md`:
+   - Explain that Sentimail sends internal emails (invites, verification, password reset)
+   - These use `SYSTEM_FROM_EMAIL` and `SYSTEM_EMAIL_API_KEY`
+   - Phase 8 analysis treats these as trusted — no false positives for fraud checks
+   - Link or reference Phase 7 `is_system` flag and Phase 8 bypass logic
 
-3. Add sign-up page `apps/web/src/pages/sign-up.tsx`:
-   - Read `invitationId` and optionally `email` from query params (invite link format)
-   - Pre-fill email when present
-   - Form: email, password, name
-   - On submit: `authClient.signUp.email(...)` then if invitationId, `authClient.organization.acceptInvitation({ invitationId })`
-   - Redirect to dashboard on success
-
-4. Create auth guard component `apps/web/src/components/auth-guard.tsx`:
-   - Uses `useSession()` — if no session and not on sign-in/sign-up route, redirect to sign-in
-   - Render children when session exists
-
-5. Wrap app or layout with auth guard (or session provider + guard) so all routes except `/sign-in` and `/sign-up` are protected
+3. Add annotations to `ROADMAP.md`:
+   - Phase 7.6 (sent_emails): add note "Include `is_system: boolean` for emails sent from SYSTEM_FROM_EMAIL or with x-sentimail-system metadata"
+   - Phase 8.2 (analysis): add note "Skip passedGatewayCheck and passedTemplateCheck when sent_emails.is_system = true or from = SYSTEM_FROM_EMAIL"
 
 ## Files / Areas to Touch
 
-- `apps/web/src/lib/auth-client.ts` — new
-- `apps/web/src/pages/sign-in.tsx` — new or update
-- `apps/web/src/pages/sign-up.tsx` — new or update
-- `apps/web/src/components/auth-guard.tsx` — new
-- `apps/web` — layout or router to apply guard
+- `.env.example` — clarify SYSTEM_FROM_EMAIL comment
+- `README.md` — new "System emails" section
+- `ROADMAP.md` — Phase 7.6 and Phase 8.2 annotations
 
 ## Acceptance Criteria
 
-- Auth client created with organization plugin and custom roles
-- Sign-in page works — user can sign in with email/password
-- Sign-up page works — pre-fills email from invite link; accepts invitation after sign-up when invitationId present
-- Unauthenticated access to protected routes redirects to sign-in
-- Sign-in and sign-up pages are accessible without session
-- `pnpm build` passes
+- `.env.example` documents the trust contract for SYSTEM_FROM_EMAIL
+- README has a "System emails" section explaining the flow and Phase 8 bypass
+- ROADMAP Phase 7.6 and 8.2 include the `is_system` / bypass notes
+- No code or schema changes — documentation only
 
 ## Testing Scope
 
-Manual: sign in with bootstrap admin; sign up via invite link flow; attempt to access dashboard without session (redirect). Unit tests for auth guard logic acceptable.
+N/A — documentation ticket.
 
 ## Boundaries
 
 **✅ Always do without asking:**
 
-- Import ac, roles from @sentimail/permissions
-- Protect all routes except sign-in and sign-up
-- Stay within apps/web
-
-**⚠️ Ask before doing:**
-
-- Adding OAuth providers (out of scope for Phase 4)
-- Changing route structure (follow existing app routing)
+- Stay within documentation files
+- Do not implement Phase 7 or Phase 8 logic
 
 **🚫 Never do:**
 
-- Duplicate permissions in web — use @sentimail/permissions
-- Skip auth guard on dashboard routes
+- Add DB migrations or code changes
+- Implement analysis bypass logic (Phase 8)
