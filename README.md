@@ -72,6 +72,10 @@ sentimail/
 │   └── db/          # Database schema & queries
 ```
 
+## Documentation
+
+- [Local development — sentimail-client](docs/LOCAL_DEV.md) — Develop and test `@sentimail/client` locally (workspace, `npm pack`, `pnpm link`)
+
 ## Available Scripts
 
 - `pnpm run dev`: Start all applications in development mode
