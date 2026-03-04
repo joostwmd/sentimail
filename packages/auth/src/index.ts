@@ -1,5 +1,5 @@
 import { db } from "@sentimail/db";
-import { invitation } from "@sentimail/db/schema/auth";
+import { invitation, member as memberTable } from "@sentimail/db/schema/auth";
 import * as schema from "@sentimail/db/schema/auth";
 import { env } from "@sentimail/env/server";
 import { ac, admin, member, owner } from "@sentimail/permissions";
@@ -9,7 +9,33 @@ import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { organization as orgPlugin } from "better-auth/plugins/organization";
 import { and, eq, gt } from "drizzle-orm";
 
+async function getInitialOrganization(userId: string) {
+  const [firstMember] = await db
+    .select({ organizationId: memberTable.organizationId })
+    .from(memberTable)
+    .where(eq(memberTable.userId, userId))
+    .orderBy(memberTable.createdAt)
+    .limit(1);
+  return firstMember ?? null;
+}
+
 export const auth = betterAuth({
+  databaseHooks: {
+    session: {
+      create: {
+        before: async (session) => {
+          const org = await getInitialOrganization(session.userId);
+          console.log("before session create", org);
+          return {
+            data: {
+              ...session,
+              activeOrganizationId: org?.organizationId ?? null,
+            },
+          };
+        },
+      },
+    },
+  },
   hooks: {
     before: createAuthMiddleware(async (ctx) => {
       if (ctx.path !== "/sign-up/email") {

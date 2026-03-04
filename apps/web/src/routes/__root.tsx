@@ -9,7 +9,6 @@ import type { trpc } from "@/utils/trpc";
 import Header from "@/components/header";
 import { ThemeProvider } from "@/components/theme-provider";
 import { Toaster } from "@/components/ui/sonner";
-
 import "../index.css";
 
 export interface RouterAppContext {
@@ -52,7 +51,7 @@ function RootComponent() {
           <Header />
           <Outlet />
         </div>
-        <Toaster richColors />
+        <Toaster />
       </ThemeProvider>
       <TanStackRouterDevtools position="bottom-left" />
       <ReactQueryDevtools position="bottom" buttonPosition="bottom-right" />
