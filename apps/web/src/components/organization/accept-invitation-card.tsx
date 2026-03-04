@@ -22,19 +22,13 @@ const ROLE_LABELS: Record<string, string> = {
   member: "Member",
 };
 
-function getInvitationIdFromUrl(): string | null {
-  return new URLSearchParams(typeof window !== "undefined" ? window.location.search : "").get(
-    "invitationId"
-  );
-}
-
 export interface AcceptInvitationCardProps {
+  invitationId: string;
   className?: string;
 }
 
-export function AcceptInvitationCard({ className }: AcceptInvitationCardProps) {
+export function AcceptInvitationCard({ invitationId, className }: AcceptInvitationCardProps) {
   const navigate = useNavigate();
-  const invitationId = getInvitationIdFromUrl();
 
   const [isAccepting, setIsAccepting] = useState(false);
   const [isRejecting, setIsRejecting] = useState(false);
@@ -56,7 +50,7 @@ export function AcceptInvitationCard({ className }: AcceptInvitationCardProps) {
     if (!invitationId) {
       console.log("Invitation not found");
       toast.error("Invitation not found");
-      //navigate({ to: "/login" });
+      //navigate({ to: "/login", search: { redirect: undefined } });
       return;
     }
   }, [invitationId, navigate]);
@@ -65,17 +59,17 @@ export function AcceptInvitationCard({ className }: AcceptInvitationCardProps) {
     if (invitationPending || !invitationId) return;
     if (!invitation) {
       toast.error("Invitation not found");
-      navigate({ to: "/login" });
+      navigate({ to: "/login", search: { redirect: undefined } });
       return;
     }
     if (invitation.status !== "pending") {
       toast.error("Invitation not found");
-      navigate({ to: "/login" });
+      navigate({ to: "/login", search: { redirect: undefined } });
       return;
     }
     if (new Date(invitation.expiresAt) < new Date()) {
       toast.error("Invitation expired");
-      navigate({ to: "/login" });
+      navigate({ to: "/login", search: { redirect: undefined } });
       return;
     }
   }, [invitation, invitationPending, invitationId, navigate]);
@@ -105,7 +99,7 @@ export function AcceptInvitationCard({ className }: AcceptInvitationCardProps) {
         fetchOptions: { throw: true },
       });
       toast.success("Invitation rejected");
-      navigate({ to: "/login" });
+      navigate({ to: "/login", search: { redirect: undefined } });
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Failed to reject invitation");
       setIsRejecting(false);

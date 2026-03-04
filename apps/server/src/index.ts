@@ -8,6 +8,15 @@ import { Hono } from "hono";
 import { cors } from "hono/cors";
 import { logger } from "hono/logger";
 
+import { serve } from "@hono/node-server";
+import { registerAdapter } from "@sentimail/email-core";
+import { resendAdapter } from "@sentimail/providers-resend";
+
+
+// Register Resend adapter for email-core (auth emails, etc.)
+registerAdapter(resendAdapter);
+
+
 const app = new Hono();
 
 app.use(logger());
@@ -36,8 +45,6 @@ app.use(
 app.get("/", (c) => {
   return c.text("OK");
 });
-
-import { serve } from "@hono/node-server";
 
 async function main() {
   await seedOrgAndAdmin();

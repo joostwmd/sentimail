@@ -28,12 +28,14 @@ export function OrganizationInvitationsCard({
       const result = await authClient.organization.listInvitations({
         query: { organizationId },
       });
+
+      console.log("result list invitations", result.data);
       if (result.error) throw result.error;
       return result.data ?? { invitations: [] };
     },
   });
 
-  const invitations = (data?.invitations ?? []) as InvitationWithDetails[];
+  const invitations = data as InvitationWithDetails[];
   const pendingInvitations = invitations.filter((i) => i.status === "pending");
 
   return (

@@ -8,6 +8,7 @@ import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { organization as orgPlugin } from "better-auth/plugins/organization";
 import { and, eq, gt } from "drizzle-orm";
+import { sendSystemEmail } from "./system-email.js";
 
 async function getInitialOrganization(userId: string) {
   const [firstMember] = await db
@@ -20,6 +21,31 @@ async function getInitialOrganization(userId: string) {
 }
 
 export const auth = betterAuth({
+  emailVerification: {
+    sendVerificationEmail: async ({ user, url }) => {
+      const sent = await sendSystemEmail({
+        to: user.email,
+        subject: "Verify your email",
+        html: `Click to verify your email: <a href="${url}">${url}</a>`,
+      });
+      if (!sent) {
+        console.log("[auth] Verification link (manual):", url);
+      }
+    },
+  },
+  emailAndPassword: {
+    enabled: true,
+    sendResetPassword: async ({ user, url }) => {
+      const sent = await sendSystemEmail({
+        to: user.email,
+        subject: "Reset your password",
+        html: `Click to reset your password: <a href="${url}">${url}</a>`,
+      });
+      if (!sent) {
+        console.log("[auth] Reset password link (manual):", url);
+      }
+    },
+  },
   databaseHooks: {
     session: {
       create: {
@@ -81,9 +107,6 @@ export const auth = betterAuth({
   secret: env.BETTER_AUTH_SECRET,
   baseURL: env.BETTER_AUTH_URL,
   trustedOrigins: [env.CORS_ORIGIN],
-  emailAndPassword: {
-    enabled: true,
-  },
   advanced: {
     defaultCookieAttributes: {
       sameSite: "none",
@@ -96,6 +119,19 @@ export const auth = betterAuth({
       allowUserToCreateOrganization: false,
       ac,
       roles: { owner, admin, member },
+      sendInvitationEmail: async (data) => {
+        const inviteLink = `${env.CORS_ORIGIN}/accept-invitation/${data.id}`;
+        const inviterName =
+          data.inviter?.user?.name ?? data.inviter?.user?.email ?? "A team member";
+        const sent = await sendSystemEmail({
+          to: data.email,
+          subject: `You're invited to join ${data.organization.name}`,
+          html: `${inviterName} invited you to join ${data.organization.name}. Click to accept: <a href="${inviteLink}">${inviteLink}</a>`,
+        });
+        if (!sent) {
+          console.log("[auth] Invitation link (manual):", inviteLink);
+        }
+      },
     }),
   ],
 });

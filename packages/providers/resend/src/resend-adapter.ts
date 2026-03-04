@@ -36,6 +36,7 @@ export const resendAdapter = {
     const resend = new Resend(opts.apiKey);
 
     const resendPayload = buildResendPayload(payload);
+    console.log("resendPayload", resendPayload);
     const { data, error } = await resend.emails.send(resendPayload);
 
     if (error) {

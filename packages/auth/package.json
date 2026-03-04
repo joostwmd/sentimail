@@ -12,6 +12,7 @@
   "scripts": {},
   "dependencies": {
     "@sentimail/db": "workspace:*",
+    "@sentimail/email-core": "workspace:*",
     "@sentimail/env": "workspace:*",
     "@sentimail/permissions": "workspace:*",
     "better-auth": "catalog:",

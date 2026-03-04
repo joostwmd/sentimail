@@ -10,10 +10,11 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as LoginRouteImport } from './routes/login'
-import { Route as AcceptInvitationRouteImport } from './routes/accept-invitation'
 import { Route as OrgRouteRouteImport } from './routes/org/route'
+import { Route as AcceptInvitationRouteRouteImport } from './routes/accept-invitation/route'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as OrgDashboardRouteImport } from './routes/org/dashboard'
+import { Route as AcceptInvitationInvitationIdRouteImport } from './routes/accept-invitation/$invitationId'
 import { Route as OrgSettingsOrganizationRouteImport } from './routes/org/settings/organization'
 
 const LoginRoute = LoginRouteImport.update({
@@ -21,14 +22,14 @@ const LoginRoute = LoginRouteImport.update({
   path: '/login',
   getParentRoute: () => rootRouteImport,
 } as any)
-const AcceptInvitationRoute = AcceptInvitationRouteImport.update({
-  id: '/accept-invitation',
-  path: '/accept-invitation',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const OrgRouteRoute = OrgRouteRouteImport.update({
   id: '/org',
   path: '/org',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AcceptInvitationRouteRoute = AcceptInvitationRouteRouteImport.update({
+  id: '/accept-invitation',
+  path: '/accept-invitation',
   getParentRoute: () => rootRouteImport,
 } as any)
 const IndexRoute = IndexRouteImport.update({
@@ -41,6 +42,12 @@ const OrgDashboardRoute = OrgDashboardRouteImport.update({
   path: '/dashboard',
   getParentRoute: () => OrgRouteRoute,
 } as any)
+const AcceptInvitationInvitationIdRoute =
+  AcceptInvitationInvitationIdRouteImport.update({
+    id: '/$invitationId',
+    path: '/$invitationId',
+    getParentRoute: () => AcceptInvitationRouteRoute,
+  } as any)
 const OrgSettingsOrganizationRoute = OrgSettingsOrganizationRouteImport.update({
   id: '/settings/organization',
   path: '/settings/organization',
@@ -49,26 +56,29 @@ const OrgSettingsOrganizationRoute = OrgSettingsOrganizationRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/accept-invitation': typeof AcceptInvitationRouteRouteWithChildren
   '/org': typeof OrgRouteRouteWithChildren
-  '/accept-invitation': typeof AcceptInvitationRoute
   '/login': typeof LoginRoute
+  '/accept-invitation/$invitationId': typeof AcceptInvitationInvitationIdRoute
   '/org/dashboard': typeof OrgDashboardRoute
   '/org/settings/organization': typeof OrgSettingsOrganizationRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/accept-invitation': typeof AcceptInvitationRouteRouteWithChildren
   '/org': typeof OrgRouteRouteWithChildren
-  '/accept-invitation': typeof AcceptInvitationRoute
   '/login': typeof LoginRoute
+  '/accept-invitation/$invitationId': typeof AcceptInvitationInvitationIdRoute
   '/org/dashboard': typeof OrgDashboardRoute
   '/org/settings/organization': typeof OrgSettingsOrganizationRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/accept-invitation': typeof AcceptInvitationRouteRouteWithChildren
   '/org': typeof OrgRouteRouteWithChildren
-  '/accept-invitation': typeof AcceptInvitationRoute
   '/login': typeof LoginRoute
+  '/accept-invitation/$invitationId': typeof AcceptInvitationInvitationIdRoute
   '/org/dashboard': typeof OrgDashboardRoute
   '/org/settings/organization': typeof OrgSettingsOrganizationRoute
 }
@@ -76,33 +86,36 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
-    | '/org'
     | '/accept-invitation'
+    | '/org'
     | '/login'
+    | '/accept-invitation/$invitationId'
     | '/org/dashboard'
     | '/org/settings/organization'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
-    | '/org'
     | '/accept-invitation'
+    | '/org'
     | '/login'
+    | '/accept-invitation/$invitationId'
     | '/org/dashboard'
     | '/org/settings/organization'
   id:
     | '__root__'
     | '/'
-    | '/org'
     | '/accept-invitation'
+    | '/org'
     | '/login'
+    | '/accept-invitation/$invitationId'
     | '/org/dashboard'
     | '/org/settings/organization'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  AcceptInvitationRouteRoute: typeof AcceptInvitationRouteRouteWithChildren
   OrgRouteRoute: typeof OrgRouteRouteWithChildren
-  AcceptInvitationRoute: typeof AcceptInvitationRoute
   LoginRoute: typeof LoginRoute
 }
 
@@ -115,18 +128,18 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof LoginRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/accept-invitation': {
-      id: '/accept-invitation'
-      path: '/accept-invitation'
-      fullPath: '/accept-invitation'
-      preLoaderRoute: typeof AcceptInvitationRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/org': {
       id: '/org'
       path: '/org'
       fullPath: '/org'
       preLoaderRoute: typeof OrgRouteRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/accept-invitation': {
+      id: '/accept-invitation'
+      path: '/accept-invitation'
+      fullPath: '/accept-invitation'
+      preLoaderRoute: typeof AcceptInvitationRouteRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/': {
@@ -143,6 +156,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof OrgDashboardRouteImport
       parentRoute: typeof OrgRouteRoute
     }
+    '/accept-invitation/$invitationId': {
+      id: '/accept-invitation/$invitationId'
+      path: '/$invitationId'
+      fullPath: '/accept-invitation/$invitationId'
+      preLoaderRoute: typeof AcceptInvitationInvitationIdRouteImport
+      parentRoute: typeof AcceptInvitationRouteRoute
+    }
     '/org/settings/organization': {
       id: '/org/settings/organization'
       path: '/settings/organization'
@@ -152,6 +172,19 @@ declare module '@tanstack/react-router' {
     }
   }
 }
+
+interface AcceptInvitationRouteRouteChildren {
+  AcceptInvitationInvitationIdRoute: typeof AcceptInvitationInvitationIdRoute
+}
+
+const AcceptInvitationRouteRouteChildren: AcceptInvitationRouteRouteChildren = {
+  AcceptInvitationInvitationIdRoute: AcceptInvitationInvitationIdRoute,
+}
+
+const AcceptInvitationRouteRouteWithChildren =
+  AcceptInvitationRouteRoute._addFileChildren(
+    AcceptInvitationRouteRouteChildren,
+  )
 
 interface OrgRouteRouteChildren {
   OrgDashboardRoute: typeof OrgDashboardRoute
@@ -169,8 +202,8 @@ const OrgRouteRouteWithChildren = OrgRouteRoute._addFileChildren(
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  AcceptInvitationRouteRoute: AcceptInvitationRouteRouteWithChildren,
   OrgRouteRoute: OrgRouteRouteWithChildren,
-  AcceptInvitationRoute: AcceptInvitationRoute,
   LoginRoute: LoginRoute,
 }
 export const routeTree = rootRouteImport

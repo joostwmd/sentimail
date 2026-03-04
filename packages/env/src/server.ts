@@ -15,6 +15,9 @@ export const env = createEnv({
     ADMIN_EMAIL: z.email(),
     ADMIN_PASSWORD: z.string().min(1),
     ORG_NAME: z.string().min(1),
+    /** System auth emails: when not set, links are logged to console (n8n-style fallback) */
+    SYSTEM_EMAIL_API_KEY: z.string(),
+    SYSTEM_FROM_EMAIL: z.email(),
   },
   runtimeEnv: process.env,
   emptyStringAsUndefined: true,

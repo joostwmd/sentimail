@@ -124,9 +124,15 @@ importers:
       '@sentimail/db':
         specifier: workspace:*
         version: link:../../packages/db
+      '@sentimail/email-core':
+        specifier: workspace:*
+        version: link:../../packages/email-core
       '@sentimail/env':
         specifier: workspace:*
         version: link:../../packages/env
+      '@sentimail/providers-resend':
+        specifier: workspace:*
+        version: link:../../packages/providers/resend
       '@trpc/server':
         specifier: 'catalog:'
         version: 11.11.0(typescript@5.9.3)
@@ -316,6 +322,9 @@ importers:
       '@sentimail/db':
         specifier: workspace:*
         version: link:../db
+      '@sentimail/email-core':
+        specifier: workspace:*
+        version: link:../email-core
       '@sentimail/env':
         specifier: workspace:*
         version: link:../env

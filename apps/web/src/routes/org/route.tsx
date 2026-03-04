@@ -7,7 +7,7 @@ export const Route = createFileRoute("/org")({
     const session = await authClient.getSession();
     console.log("before load org", session);
     if (!session.data) {
-      throw redirect({ to: "/login" });
+      throw redirect({ to: "/login", search: { redirect: undefined } });
     }
     return { session };
   },

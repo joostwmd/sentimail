@@ -89,7 +89,7 @@ export function UpdateMemberRoleDialog({
           <div className="py-4">
             <Select
               value={selectedRole}
-              onValueChange={setSelectedRole}
+              onValueChange={(value) => setSelectedRole(value)}
             >
               <SelectTrigger>
                 <SelectValue placeholder="Select role" />

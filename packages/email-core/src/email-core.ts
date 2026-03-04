@@ -30,6 +30,7 @@ export const emailCore = {
     payload: EmailPayload,
     opts: { apiKey: string },
   ): Promise<SendResult> {
+    console.log("sendEmail core", _orgId, payload, opts);
     const adapter = getAdapter();
 
     // Capability check: HTML send
@@ -49,6 +50,7 @@ export const emailCore = {
       );
     }
 
+    console.log("send email via adapter");
     return adapter.send(payload, { apiKey: opts.apiKey });
   },
 
