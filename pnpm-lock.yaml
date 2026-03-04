@@ -460,6 +460,19 @@ importers:
         specifier: ^2.1.0
         version: 2.1.9(@types/node@25.3.3)(lightningcss@1.31.1)(msw@2.12.10(@types/node@25.3.3)(typescript@5.9.3))
 
+  packages/sentimail-client:
+    dependencies:
+      '@sentimail/shared-types':
+        specifier: workspace:*
+        version: link:../shared-types
+    devDependencies:
+      '@sentimail/config':
+        specifier: workspace:*
+        version: link:../config
+      typescript:
+        specifier: 'catalog:'
+        version: 5.9.3
+
   packages/shared-types:
     devDependencies:
       '@sentimail/config':
