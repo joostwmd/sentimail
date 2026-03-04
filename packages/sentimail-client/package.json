@@ -5,15 +5,15 @@
   "description": "Sentimail email client for sending transactional emails",
   "exports": {
     ".": {
-      "types": "./dist/index.d.ts",
-      "import": "./dist/index.js",
+      "types": "./dist/index.d.mts",
+      "import": "./dist/index.mjs",
       "require": "./dist/index.cjs",
-      "default": "./dist/index.js"
+      "default": "./dist/index.mjs"
     }
   },
   "main": "./dist/index.cjs",
-  "module": "./dist/index.js",
-  "types": "./dist/index.d.ts",
+  "module": "./dist/index.mjs",
+  "types": "./dist/index.d.mts",
   "files": [
     "dist",
     "README.md"
@@ -22,10 +22,12 @@
     "@sentimail/shared-types": "workspace:*"
   },
   "scripts": {
+    "build": "tsdown",
     "check-types": "tsc --noEmit"
   },
   "devDependencies": {
     "@sentimail/config": "workspace:*",
+    "tsdown": "catalog:",
     "typescript": "catalog:"
   },
   "publishConfig": {

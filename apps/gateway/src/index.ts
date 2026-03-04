@@ -1,7 +1,14 @@
+import { type EmailPayload, SentimailClient } from "@sentimail/client";
 import { serve } from "@hono/node-server";
 import { Hono } from "hono";
 
 const app = new Hono();
+
+// Placeholder for Phase 7: email sending via SentimailClient
+const emailClient = new SentimailClient();
+void emailClient;
+// Verify EmailPayload type resolves
+void (undefined as EmailPayload | undefined);
 
 app.get("/health", (c) => {
   return c.json({ status: "ok" });

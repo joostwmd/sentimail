@@ -3,6 +3,7 @@ packages:
   - packages/*
   - packages/providers/*
 catalog:
+  tsdown: ^0.20.3
   dotenv: ^17.2.2
   zod: ^4.1.13
   typescript: ^5
