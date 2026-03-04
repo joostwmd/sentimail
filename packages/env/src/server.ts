@@ -11,6 +11,10 @@ export const env = createEnv({
     NODE_ENV: z.enum(["development", "production", "test"]).default("development"),
     MAIL_PROVIDER: z.enum(["resend"]),
     TEST_EMAIL_RECIPIENT: z.email().optional(),
+    /** Bootstrap: create org + admin on first run when no org exists */
+    ADMIN_EMAIL: z.email(),
+    ADMIN_PASSWORD: z.string().min(1),
+    ORG_NAME: z.string().min(1),
   },
   runtimeEnv: process.env,
   emptyStringAsUndefined: true,

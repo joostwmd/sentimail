@@ -2,6 +2,7 @@ import { trpcServer } from "@hono/trpc-server";
 import { createContext } from "@sentimail/api/context";
 import { appRouter } from "@sentimail/api/routers/index";
 import { auth } from "@sentimail/auth";
+import { bootstrapOrgAndAdmin } from "./bootstrap";
 import { env } from "@sentimail/env/server";
 import { Hono } from "hono";
 import { cors } from "hono/cors";
@@ -38,12 +39,17 @@ app.get("/", (c) => {
 
 import { serve } from "@hono/node-server";
 
-serve(
-  {
-    fetch: app.fetch,
-    port: 3000,
-  },
-  (info) => {
-    console.log(`Server is running on http://localhost:${info.port}`);
-  },
-);
+async function main() {
+  await bootstrapOrgAndAdmin();
+  serve(
+    {
+      fetch: app.fetch,
+      port: 3000,
+    },
+    (info) => {
+      console.log(`Server is running on http://localhost:${info.port}`);
+    },
+  );
+}
+
+main();
