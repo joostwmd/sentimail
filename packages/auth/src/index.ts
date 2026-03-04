@@ -1,8 +1,10 @@
 import { db } from "@sentimail/db";
 import * as schema from "@sentimail/db/schema/auth";
 import { env } from "@sentimail/env/server";
+import { ac, admin, member, owner } from "@sentimail/permissions";
 import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
+import { organization } from "better-auth/plugins/organization";
 
 export const auth = betterAuth({
   database: drizzleAdapter(db, {
@@ -22,5 +24,10 @@ export const auth = betterAuth({
       httpOnly: true,
     },
   },
-  plugins: [],
+  plugins: [
+    organization({
+      ac,
+      roles: { owner, admin, member },
+    }),
+  ],
 });

@@ -16,6 +16,7 @@
     "@sentimail/api": "workspace:*",
     "@sentimail/auth": "workspace:*",
     "@sentimail/env": "workspace:*",
+    "@sentimail/permissions": "workspace:*",
     "@tailwindcss/vite": "^4.0.15",
     "@tanstack/react-form": "^1.28.0",
     "@tanstack/react-query": "^5.90.12",

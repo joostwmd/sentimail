@@ -1,0 +1,16 @@
+{
+  "name": "@sentimail/permissions",
+  "type": "module",
+  "exports": {
+    ".": {
+      "default": "./src/index.ts"
+    }
+  },
+  "dependencies": {
+    "better-auth": "catalog:"
+  },
+  "devDependencies": {
+    "@sentimail/config": "workspace:*",
+    "typescript": "catalog:"
+  }
+}

@@ -13,6 +13,7 @@
   "dependencies": {
     "@sentimail/db": "workspace:*",
     "@sentimail/env": "workspace:*",
+    "@sentimail/permissions": "workspace:*",
     "better-auth": "catalog:",
     "dotenv": "catalog:",
     "zod": "catalog:"
