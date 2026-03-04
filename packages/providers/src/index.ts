@@ -1,9 +1,14 @@
-// Public export surface for @sentimail/email-core
+export { getAdapter, getSupportedProviders } from "./router.js";
+export type { SupportedProvider } from "./router.js";
 
-export { registerAdapter } from "./registry.js";
-export { emailCore } from "./email-core.js";
+export {
+  sendEmail,
+  verifyWebhook,
+  listTemplates,
+  createApiKey,
+  deleteApiKey,
+} from "./dispatch.js";
 
-// Type re-exports — consumers can import from @sentimail/email-core without depending on shared-types directly
 export type {
   EmailPayload,
   NormalizedWebhookEvent,
@@ -13,7 +18,6 @@ export type {
   SendResult,
 } from "@sentimail/shared-types";
 
-// Error classes used by email-core callers
 export {
   ApiKeyDeleteError,
   CapabilityNotSupported,

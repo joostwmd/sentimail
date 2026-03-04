@@ -9,13 +9,6 @@ import { cors } from "hono/cors";
 import { logger } from "hono/logger";
 
 import { serve } from "@hono/node-server";
-import { registerAdapter } from "@sentimail/email-core";
-import { resendAdapter } from "@sentimail/providers-resend";
-
-
-// Register Resend adapter for email-core (auth emails, etc.)
-registerAdapter(resendAdapter);
-
 
 const app = new Hono();
 

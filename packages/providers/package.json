@@ -1,5 +1,5 @@
 {
-  "name": "@sentimail/email-core",
+  "name": "@sentimail/providers",
   "type": "module",
   "exports": {
     ".": {
@@ -10,7 +10,8 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@sentimail/shared-types": "workspace:*"
+    "@sentimail/shared-types": "workspace:*",
+    "@sentimail/providers-resend": "workspace:*"
   },
   "devDependencies": {
     "@sentimail/config": "workspace:*",

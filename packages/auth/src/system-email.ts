@@ -1,11 +1,11 @@
-import { emailCore } from "@sentimail/email-core";
+import { sendEmail } from "@sentimail/providers";
 import { env } from "@sentimail/env/server";
 
-/** Synthetic orgId for system/auth emails — not tied to per-org provider_configs */
-const SYSTEM_ORG_ID = "__system__";
+/** Provider used for system/auth emails. TODO: make configurable via env var. */
+const SYSTEM_PROVIDER = "resend";
 
 /**
- * Sends a system email via email-core (Resend adapter) using SYSTEM_EMAIL_API_KEY.
+ * Sends a system email via @sentimail/providers using SYSTEM_EMAIL_API_KEY.
  * When the key is not set: logs a warning and returns without sending.
  * Caller should log the link to console for manual use (n8n-style fallback).
  *
@@ -18,9 +18,6 @@ export async function sendSystemEmail(params: {
 }): Promise<boolean> {
   const apiKey = env.SYSTEM_EMAIL_API_KEY;
   const from = env.SYSTEM_FROM_EMAIL;
-
-  console.log("apiKey", apiKey);
-  console.log("from", from);
 
   if (!apiKey) {
     console.warn(
@@ -36,15 +33,15 @@ export async function sendSystemEmail(params: {
     return false;
   }
 
-  await emailCore.sendEmail(
-    SYSTEM_ORG_ID,
+  await sendEmail(
+    SYSTEM_PROVIDER,
     {
       from,
       to: [params.to],
       subject: params.subject,
       html: params.html,
     },
-    { apiKey }
+    { apiKey },
   );
   return true;
 }

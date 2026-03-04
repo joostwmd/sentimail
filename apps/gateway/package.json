@@ -11,7 +11,7 @@
   "dependencies": {
     "@hono/node-server": "^1.14.4",
     "@sentimail/client": "workspace:*",
-    "@sentimail/email-core": "workspace:*",
+    "@sentimail/providers": "workspace:*",
     "hono": "catalog:"
   },
   "devDependencies": {
