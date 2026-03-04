@@ -12,7 +12,7 @@ Queue: BullMQ + Redis
 Email: Resend (via adapter layer — provider-agnostic from day one)
 Secrets: HashiCorp Vault
 Monorepo: Turborepo + pnpm workspaces
-Current Phase: Phase 0 — Shared Types & Provider Contract
+Current Phase: Phase 4.8 — Package scaffold & local dev (next: adapter handling discussion)
 Last Updated: March 2026
 
 Monorepo Structure
@@ -38,7 +38,7 @@ apps/gateway and apps/worker never import from packages/providers/resend directl
 Deployment Model: Single Adapter
 Self-hosted via Docker. One provider per deployment (e.g. Resend OR Sendgrid). At startup, the chosen adapter is registered; only that adapter is available at runtime.
 
-This is the rule that makes the adapter layer real. Violations must be caught in code review.
+This is the rule that makes the adapter layer real. Violations must be caught in code review. Note: We plan to revisit adapter registration — see "Open design — Adapter handling" in Phase 4.8. The goal is to avoid requiring registerAdapter() in the gateway process.
 
 Agent Instructions
 When working on this project, Cursor Agent must:
@@ -69,6 +69,7 @@ Phase	Name	What Gets Built
 2	Resend Adapter	First concrete ProviderAdapter implementation
 3	Turborepo Scaffold	Monorepo structure, apps, tooling, Docker base
 4	Auth & Organisations	Better Auth + org plugin + domain restriction
+4.8	Package scaffold	TypeScript npm package + local dev flows (sentimail-client)
 5	Webhook Listener	Ingest + verify + normalise + store provider events
 6	Template Management	Sync, store, and activate provider templates
 7	Gateway + Client SDK	POST /emails proxy + @sentimail/client package
@@ -275,6 +276,20 @@ Phase 4 — Auth & Organisations
 
 4.7 — Auth client in apps/web: src/lib/auth-client.ts, sign-in/sign-up pages, auth guard on all routes
 
+Phase 4.8 — Package scaffold & local development
+Create packages/sentimail-client (or equivalent publishable package) with TypeScript npm support and local development flows. Enables shipping @sentimail/client as a standalone package consumers can install.
+
+4.8.1 — Create packages/sentimail-client: init package, tsconfig extending workspace config, package.json with name, version, main/module/types exports, publishConfig if targeting npm
+
+4.8.2 — Add build tooling: tsdown or tsc, build script producing dist/, ensure pnpm build from root includes the package. Export barrel from index.ts (placeholder types/shape for now)
+
+4.8.3 — Document local development flow: workspace:* dependencies for internal consumers, pnpm build from monorepo root, pnpm link or npm pack for external testing. Add to README or CONTRIBUTING.
+
+4.8.4 — Verify: pnpm build succeeds, package can be consumed via workspace:* from apps/gateway or apps/web
+
+Open design — Adapter handling (to be discussed)
+Goal: Remove the requirement to call registerAdapter(adapter) in the gateway (or server) process. The gateway should not need to bootstrap the adapter explicitly. Options to explore: config-driven adapter selection, dynamic loading, shared package that registers at import, or env-based provider resolution. Current model: single adapter, registered at startup by the app. No implementation until design is agreed.
+
 Phase 5 — Webhook Listener
 5.1 — POST /webhooks/:provider in apps/api. Read raw body as text — never parse before verification.
 
@@ -388,7 +403,7 @@ Assert analysis_result populated
 Create packages/providers/{name}
 Implement ProviderAdapter interface
 Write contract tests
-Call registerAdapter() in apps/api startup
+Register adapter per current model (see "Open design — Adapter handling" — may change)
 Add one provider_configs row for the org
 Zero changes to gateway, worker, webhook listener, or client SDK
 Quality Gates
