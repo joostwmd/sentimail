@@ -1,3 +1,4 @@
+import { SentimailClient } from "@sentimail/client";
 import type { Db } from "@sentimail/db";
 import { organization } from "@sentimail/db/schema/auth";
 import { providerConfig } from "@sentimail/db/schema/provider-configs";
@@ -13,6 +14,7 @@ import {
   ProviderRateLimitError,
   ProviderServerError,
 } from "@sentimail/shared-types";
+import type { SupportedProvider } from "@sentimail/shared-types";
 import { and, eq, inArray } from "drizzle-orm";
 import { TRPCError } from "@trpc/server";
 import { z } from "zod";
@@ -30,6 +32,12 @@ const listInputSchema = z.object({
 const setActiveInputSchema = z.object({
   templateId: z.string().uuid(),
   isActive: z.boolean(),
+});
+
+const sendTestInputSchema = z.object({
+  templateId: z.string().uuid(),
+  to: z.string().email(),
+  templateData: z.record(z.string(), z.string()).optional(),
 });
 
 type SessionWithOrg = { activeOrganizationId?: string | null };
@@ -308,5 +316,65 @@ export const templatesRouter = router({
       }
 
       return { synced, deleted };
+    }),
+
+  sendTest: protectedProcedure
+    .input(sendTestInputSchema)
+    .mutation(async ({ ctx, input }) => {
+      const db = ctx.db;
+      const orgId = await resolveOrgId(db, ctx.session as SessionWithOrg);
+
+      const [tpl] = await db
+        .select({
+          id: templates.id,
+          orgId: templates.orgId,
+          provider: templates.provider,
+          providerTemplateId: templates.providerTemplateId,
+        })
+        .from(templates)
+        .where(eq(templates.id, input.templateId))
+        .limit(1);
+
+      if (!tpl || tpl.orgId !== orgId) {
+        throw new TRPCError({
+          code: "NOT_FOUND",
+          message: "Template not found",
+        });
+      }
+
+      const [config] = await db
+        .select({ defaultFrom: providerConfig.defaultFrom })
+        .from(providerConfig)
+        .where(
+          and(
+            eq(providerConfig.orgId, orgId),
+            eq(providerConfig.provider, tpl.provider),
+            eq(providerConfig.isActive, true),
+          ),
+        )
+        .limit(1);
+
+      const from = config?.defaultFrom ?? env.SYSTEM_FROM_EMAIL;
+
+      const client = new SentimailClient({
+        gatewayUrl: env.GATEWAY_URL,
+        secret: env.GATEWAY_SECRET,
+        provider: tpl.provider as SupportedProvider,
+      });
+
+      try {
+        return await client.send({
+          from,
+          to: [input.to],
+          templateId: tpl.providerTemplateId,
+          templateData: input.templateData,
+        });
+      } catch (err) {
+        throw new TRPCError({
+          code: "INTERNAL_SERVER_ERROR",
+          message:
+            err instanceof Error ? err.message : "Failed to send test email",
+        });
+      }
     }),
 });

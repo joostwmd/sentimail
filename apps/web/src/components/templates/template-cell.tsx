@@ -1,9 +1,13 @@
+import { useState } from "react";
 import { useMutation } from "@tanstack/react-query";
 
 import { trpc } from "@/utils/trpc";
 
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
+
+import { TestTemplateDialog } from "./test-template-dialog";
 
 function formatRelativeTime(date: Date): string {
   const rtf = new Intl.RelativeTimeFormat(undefined, { numeric: "auto" });
@@ -39,6 +43,8 @@ export interface TemplateCellProps {
 }
 
 export function TemplateCell({ template, onActiveChange }: TemplateCellProps) {
+  const [testOpen, setTestOpen] = useState(false);
+
   const mutation = useMutation(
     trpc.templates.setActive.mutationOptions({
       onSuccess: () => {
@@ -56,24 +62,36 @@ export function TemplateCell({ template, onActiveChange }: TemplateCellProps) {
     : "Never";
 
   return (
-    <div className="flex items-center justify-between gap-4 rounded-lg border p-3">
-      <div className="flex items-center gap-3 flex-wrap">
-        <div>
-          <p className="font-medium">{template.name}</p>
-          {template.alias && (
-            <p className="text-sm text-muted-foreground">{template.alias}</p>
-          )}
+    <>
+      <div className="flex items-center justify-between gap-4 rounded-lg border p-3">
+        <div className="flex items-center gap-3 flex-wrap">
+          <div>
+            <p className="font-medium">{template.name}</p>
+            {template.alias && (
+              <p className="text-sm text-muted-foreground">{template.alias}</p>
+            )}
+          </div>
+          <Badge variant="secondary">{template.provider}</Badge>
+          <span className="text-sm text-muted-foreground">
+            {syncedAtLabel}
+          </span>
         </div>
-        <Badge variant="secondary">{template.provider}</Badge>
-        <span className="text-sm text-muted-foreground">
-          {syncedAtLabel}
-        </span>
+        <div className="flex items-center gap-2">
+          <Button variant="outline" size="sm" onClick={() => setTestOpen(true)}>
+            Test
+          </Button>
+          <Switch
+            checked={template.isActive}
+            onCheckedChange={handleCheckedChange}
+            disabled={mutation.isPending}
+          />
+        </div>
       </div>
-      <Switch
-        checked={template.isActive}
-        onCheckedChange={handleCheckedChange}
-        disabled={mutation.isPending}
+      <TestTemplateDialog
+        template={template}
+        open={testOpen}
+        onOpenChange={setTestOpen}
       />
-    </div>
+    </>
   );
 }
