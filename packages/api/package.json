@@ -12,8 +12,10 @@
   "scripts": {},
   "dependencies": {
     "@sentimail/auth": "workspace:*",
+    "@sentimail/client": "workspace:*",
     "@sentimail/db": "workspace:*",
     "@sentimail/env": "workspace:*",
+    "@sentimail/shared-types": "workspace:*",
     "@trpc/client": "catalog:",
     "@trpc/server": "catalog:",
     "dotenv": "catalog:",

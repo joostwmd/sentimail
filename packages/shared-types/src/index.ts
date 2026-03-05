@@ -15,4 +15,7 @@ export type { NormalizedTemplate } from "./normalized-template.js";
 export type { ProviderAdapter } from "./provider-adapter.js";
 export type { ProviderCapabilities } from "./provider-capabilities.js";
 export type { SendResult } from "./send-result.js";
-export type { SupportedProvider } from "./supported-provider.js";
+export {
+  SUPPORTED_PROVIDER_OPTIONS,
+} from "./supported-provider.js";
+export type { SupportedProvider, SupportedProviderOption } from "./supported-provider.js";

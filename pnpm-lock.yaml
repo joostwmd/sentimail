@@ -206,6 +206,9 @@ importers:
       '@sentimail/permissions':
         specifier: workspace:*
         version: link:../../packages/permissions
+      '@sentimail/shared-types':
+        specifier: workspace:*
+        version: link:../../packages/shared-types
       '@tailwindcss/vite':
         specifier: ^4.0.15
         version: 4.2.1(vite@6.4.1(@types/node@22.19.13)(jiti@2.6.1)(lightningcss@1.31.1)(tsx@4.21.0))
@@ -309,12 +312,18 @@ importers:
       '@sentimail/auth':
         specifier: workspace:*
         version: link:../auth
+      '@sentimail/client':
+        specifier: workspace:*
+        version: link:../sentimail-client
       '@sentimail/db':
         specifier: workspace:*
         version: link:../db
       '@sentimail/env':
         specifier: workspace:*
         version: link:../env
+      '@sentimail/shared-types':
+        specifier: workspace:*
+        version: link:../shared-types
       '@trpc/client':
         specifier: 'catalog:'
         version: 11.11.0(@trpc/server@11.11.0(typescript@5.9.3))(typescript@5.9.3)

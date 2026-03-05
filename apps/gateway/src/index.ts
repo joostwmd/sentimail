@@ -1,3 +1,7 @@
+import { loadEnv } from "@sentimail/env/load-env";
+loadEnv(import.meta.url);
+
+
 import { trpcServer } from "@hono/trpc-server";
 import { serve } from "@hono/node-server";
 import { Hono } from "hono";

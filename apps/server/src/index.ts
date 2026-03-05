@@ -1,3 +1,5 @@
+import "./load-env.js";
+
 import { trpcServer } from "@hono/trpc-server";
 import { createContext } from "@sentimail/api/context";
 import { appRouter } from "@sentimail/api/routers/index";
@@ -9,6 +11,7 @@ import { cors } from "hono/cors";
 import { logger } from "hono/logger";
 
 import { serve } from "@hono/node-server";
+
 
 const app = new Hono();
 

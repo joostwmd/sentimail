@@ -4,7 +4,13 @@ import type {
   SupportedProvider,
 } from "@sentimail/shared-types";
 
-export type { EmailPayload, SendResult, SupportedProvider } from "@sentimail/shared-types";
+export type {
+  EmailPayload,
+  SendResult,
+  SupportedProvider,
+  SupportedProviderOption,
+} from "@sentimail/shared-types";
+export { SUPPORTED_PROVIDER_OPTIONS } from "@sentimail/shared-types";
 
 export interface SentimailClientOptions {
   /** Base URL of the Sentimail gateway (e.g. https://sentimail.mycompany.com) */
@@ -37,10 +43,12 @@ export class SentimailClient {
 
   /**
    * Sends an email via the Sentimail gateway.
-   * POSTs to {gatewayUrl}/send-mail/{provider} with Authorization: Bearer {secret}.
+   * POSTs to {gatewayUrl}/trpc/sendMail.{provider} with Authorization: Bearer {secret}.
+   * Uses tRPC HTTP mutation format (input as POST body).
    */
   async send(payload: EmailPayload): Promise<SendResult> {
-    const url = `${this.gatewayUrl}/send-mail/${this.provider}`;
+    const procedurePath = `sendMail.${this.provider}`;
+    const url = `${this.gatewayUrl}/trpc/${procedurePath}`;
     const response = await fetch(url, {
       method: "POST",
       headers: {
@@ -50,26 +58,40 @@ export class SentimailClient {
       body: JSON.stringify(payload),
     });
 
-    let body: SendResult | { error?: string };
     const contentType = response.headers.get("content-type");
-    if (contentType?.includes("application/json")) {
-      body = (await response.json()) as SendResult | { error?: string };
-    } else {
-      body = {
-        ok: false,
-        error: await response.text().catch(() => "Unknown error"),
-        statusCode: response.status,
-      };
-    }
+    const isJson = contentType?.includes("application/json");
 
     if (!response.ok) {
+      let error = "Request failed";
+      if (isJson) {
+        const parsed = (await response.json()) as { error?: { json?: { message?: string } }; error?: string };
+        error = parsed?.error?.json?.message ?? (typeof parsed?.error === "string" ? parsed.error : error);
+      } else {
+        error = await response.text().catch(() => error);
+      }
       return {
         ok: false,
-        error: "error" in body ? body.error : "Request failed",
+        error,
         statusCode: response.status,
       };
     }
 
+    if (!isJson) {
+      return {
+        ok: false,
+        error: await response.text().catch(() => "Invalid response"),
+        statusCode: response.status,
+      };
+    }
+
+    const body = (await response.json()) as
+      | { result?: { data?: SendResult } }
+      | SendResult;
+
+    // tRPC wraps result as { result: { data: T } }; unwrap or use direct SendResult
+    if (body && typeof body === "object" && "result" in body && body.result && "data" in body.result) {
+      return body.result.data as SendResult;
+    }
     return body as SendResult;
   }
 }

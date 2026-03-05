@@ -4,6 +4,8 @@ import { z } from "zod";
 
 export const env = createEnv({
   server: {
+    /** Postgres connection string (gateway shares DB with server for sent_emails logging) */
+    DATABASE_URL: z.string().min(1),
     /** Shared secret for gateway Bearer auth — min 16 chars; generate via: openssl rand -base64 32 */
     GATEWAY_SECRET: z.string().min(16),
     /** Resend API key for send-mail procedures */

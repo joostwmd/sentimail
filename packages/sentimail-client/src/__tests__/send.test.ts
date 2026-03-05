@@ -49,7 +49,7 @@ describe("SentimailClient.send", () => {
 
     expect(result).toEqual({ ok: true, providerMessageId: "msg_123" });
     expect(fetchMock).toHaveBeenCalledWith(
-      "https://sentimail.example.com/send-mail/resend",
+      "https://sentimail.example.com/trpc/sendMail.resend",
       expect.objectContaining({
         method: "POST",
         headers: {
@@ -59,6 +59,26 @@ describe("SentimailClient.send", () => {
         body: JSON.stringify(payload),
       }),
     );
+  });
+
+  test("unwraps tRPC response format { result: { data } }", async () => {
+    const fetchMock = vi.mocked(globalThis.fetch);
+    fetchMock.mockResolvedValue(
+      new Response(
+        JSON.stringify({
+          result: { data: { ok: true, providerMessageId: "msg_456" } },
+        }),
+        {
+          status: 200,
+          headers: { "content-type": "application/json" },
+        },
+      ),
+    );
+
+    const client = new SentimailClient(validOptions);
+    const result = await client.send(payload);
+
+    expect(result).toEqual({ ok: true, providerMessageId: "msg_456" });
   });
 
   test("401 auth failure returns SendResult with ok false", async () => {
@@ -194,7 +214,7 @@ describe("SentimailClient.send", () => {
     await client.send(payload);
 
     expect(fetchMock).toHaveBeenCalledWith(
-      "https://sentimail.example.com/send-mail/resend",
+      "https://sentimail.example.com/trpc/sendMail.resend",
       expect.any(Object),
     );
   });

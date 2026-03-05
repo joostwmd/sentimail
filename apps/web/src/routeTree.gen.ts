@@ -13,6 +13,7 @@ import { Route as LoginRouteImport } from './routes/login'
 import { Route as OrgRouteRouteImport } from './routes/org/route'
 import { Route as AcceptInvitationRouteRouteImport } from './routes/accept-invitation/route'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as OrgSendEmailRouteImport } from './routes/org/send-email'
 import { Route as OrgDashboardRouteImport } from './routes/org/dashboard'
 import { Route as AcceptInvitationInvitationIdRouteImport } from './routes/accept-invitation/$invitationId'
 import { Route as OrgSettingsOrganizationRouteImport } from './routes/org/settings/organization'
@@ -36,6 +37,11 @@ const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => rootRouteImport,
+} as any)
+const OrgSendEmailRoute = OrgSendEmailRouteImport.update({
+  id: '/send-email',
+  path: '/send-email',
+  getParentRoute: () => OrgRouteRoute,
 } as any)
 const OrgDashboardRoute = OrgDashboardRouteImport.update({
   id: '/dashboard',
@@ -61,6 +67,7 @@ export interface FileRoutesByFullPath {
   '/login': typeof LoginRoute
   '/accept-invitation/$invitationId': typeof AcceptInvitationInvitationIdRoute
   '/org/dashboard': typeof OrgDashboardRoute
+  '/org/send-email': typeof OrgSendEmailRoute
   '/org/settings/organization': typeof OrgSettingsOrganizationRoute
 }
 export interface FileRoutesByTo {
@@ -70,6 +77,7 @@ export interface FileRoutesByTo {
   '/login': typeof LoginRoute
   '/accept-invitation/$invitationId': typeof AcceptInvitationInvitationIdRoute
   '/org/dashboard': typeof OrgDashboardRoute
+  '/org/send-email': typeof OrgSendEmailRoute
   '/org/settings/organization': typeof OrgSettingsOrganizationRoute
 }
 export interface FileRoutesById {
@@ -80,6 +88,7 @@ export interface FileRoutesById {
   '/login': typeof LoginRoute
   '/accept-invitation/$invitationId': typeof AcceptInvitationInvitationIdRoute
   '/org/dashboard': typeof OrgDashboardRoute
+  '/org/send-email': typeof OrgSendEmailRoute
   '/org/settings/organization': typeof OrgSettingsOrganizationRoute
 }
 export interface FileRouteTypes {
@@ -91,6 +100,7 @@ export interface FileRouteTypes {
     | '/login'
     | '/accept-invitation/$invitationId'
     | '/org/dashboard'
+    | '/org/send-email'
     | '/org/settings/organization'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -100,6 +110,7 @@ export interface FileRouteTypes {
     | '/login'
     | '/accept-invitation/$invitationId'
     | '/org/dashboard'
+    | '/org/send-email'
     | '/org/settings/organization'
   id:
     | '__root__'
@@ -109,6 +120,7 @@ export interface FileRouteTypes {
     | '/login'
     | '/accept-invitation/$invitationId'
     | '/org/dashboard'
+    | '/org/send-email'
     | '/org/settings/organization'
   fileRoutesById: FileRoutesById
 }
@@ -149,6 +161,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/org/send-email': {
+      id: '/org/send-email'
+      path: '/send-email'
+      fullPath: '/org/send-email'
+      preLoaderRoute: typeof OrgSendEmailRouteImport
+      parentRoute: typeof OrgRouteRoute
+    }
     '/org/dashboard': {
       id: '/org/dashboard'
       path: '/dashboard'
@@ -188,11 +207,13 @@ const AcceptInvitationRouteRouteWithChildren =
 
 interface OrgRouteRouteChildren {
   OrgDashboardRoute: typeof OrgDashboardRoute
+  OrgSendEmailRoute: typeof OrgSendEmailRoute
   OrgSettingsOrganizationRoute: typeof OrgSettingsOrganizationRoute
 }
 
 const OrgRouteRouteChildren: OrgRouteRouteChildren = {
   OrgDashboardRoute: OrgDashboardRoute,
+  OrgSendEmailRoute: OrgSendEmailRoute,
   OrgSettingsOrganizationRoute: OrgSettingsOrganizationRoute,
 }
 

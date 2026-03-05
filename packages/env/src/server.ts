@@ -20,6 +20,10 @@ export const env = createEnv({
     SYSTEM_FROM_EMAIL: z.email(),
 
     DASHBOARD_SERVER_PORT: z.number().default(3000),
+    /** Gateway URL for server→gateway tRPC calls (e.g. http://localhost:3002) */
+    GATEWAY_URL: z.url(),
+    /** Shared secret for Bearer auth to gateway; min 16 chars */
+    GATEWAY_SECRET: z.string().min(16),
   },
   runtimeEnv: process.env,
   emptyStringAsUndefined: true,

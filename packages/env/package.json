@@ -6,7 +6,9 @@
   "exports": {
     "./server": "./src/server.ts",
     "./web": "./src/web.ts",
-    "./gateway": "./src/gateway.ts"
+    "./gateway": "./src/gateway.ts",
+    "./shared": "./src/shared.ts",
+    "./load-env": "./src/utils/load-env.ts"
   },
   "dependencies": {
     "@t3-oss/env-core": "^0.13.1",

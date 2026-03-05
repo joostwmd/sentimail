@@ -1,4 +1,4 @@
-import { env } from "@sentimail/env/server";
+import { env } from "@sentimail/env/shared";
 import { drizzle } from "drizzle-orm/node-postgres";
 
 import * as schema from "./schema";

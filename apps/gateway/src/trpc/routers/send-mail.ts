@@ -29,6 +29,9 @@ export const sendMailRouter = router({
   resend: sendProcedure
     .input(emailPayloadSchema)
     .mutation(async ({ ctx, input }) => {
+      console.log("send email input", input);
+
+
       const result = await sendEmail({
         provider: "resend",
         payload: input,

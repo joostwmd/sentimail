@@ -31,7 +31,6 @@ export const bearerProcedure = t.procedure.use(({ ctx, next }) => {
   const secret = env.GATEWAY_SECRET;
   const secretBuf = Buffer.from(secret, "utf8");
   const tokenBuf = Buffer.from(token, "utf8");
-
   const len = Math.max(secretBuf.length, tokenBuf.length);
   const a = Buffer.alloc(len, 0);
   const b = Buffer.alloc(len, 0);
