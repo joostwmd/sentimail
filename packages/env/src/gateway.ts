@@ -10,6 +10,8 @@ export const env = createEnv({
     GATEWAY_SECRET: z.string().min(16),
     /** Resend API key for send-mail procedures */
     RESEND_API_KEY: z.string().min(1),
+    /** Webhook secret for Resend — optional fallback for dev without provider_configs */
+    RESEND_WEBHOOK_SECRET: z.string().optional(),
     NODE_ENV: z
       .enum(["development", "production", "test"])
       .default("development"),
