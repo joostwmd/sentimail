@@ -1,16 +1,13 @@
-import { type EmailPayload, SentimailClient } from "@sentimail/client";
+import { type EmailPayload } from "@sentimail/client";
 import { sendEmail, verifyWebhook } from "@sentimail/providers";
 import { serve } from "@hono/node-server";
 import { Hono } from "hono";
 
 const app = new Hono();
 
-// Placeholder for Phase 7: email sending via SentimailClient
-const emailClient = new SentimailClient();
-void emailClient;
+// Placeholder for Phase 5: gateway will expose POST /send-mail/:provider
 void sendEmail;
 void verifyWebhook;
-// Verify EmailPayload type resolves
 void (undefined as EmailPayload | undefined);
 
 app.get("/health", (c) => {
