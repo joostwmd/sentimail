@@ -1,3 +1,4 @@
+import type { Db } from "@sentimail/db";
 import { organization } from "@sentimail/db/schema/auth";
 import { providerConfig } from "@sentimail/db/schema/provider-configs";
 import { templates } from "@sentimail/db/schema/templates";
@@ -18,6 +19,38 @@ import { protectedProcedure, router } from "../index";
 const syncInputSchema = z.object({
   provider: z.string().optional(),
 });
+
+const listInputSchema = z.object({
+  provider: z.string().optional(),
+});
+
+const setActiveInputSchema = z.object({
+  templateId: z.string().uuid(),
+  isActive: z.boolean(),
+});
+
+type SessionWithOrg = { activeOrganizationId?: string | null };
+
+async function resolveOrgId(
+  db: Db,
+  session: SessionWithOrg,
+): Promise<string> {
+  let orgId = session.activeOrganizationId ?? undefined;
+  if (!orgId) {
+    const [first] = await db
+      .select({ id: organization.id })
+      .from(organization)
+      .limit(1);
+    orgId = first?.id;
+  }
+  if (!orgId) {
+    throw new TRPCError({
+      code: "UNAUTHORIZED",
+      message: "No organization context",
+    });
+  }
+  return orgId;
+}
 
 function resolveApiKey(
   provider: string,
@@ -41,28 +74,72 @@ function resolveApiKey(
 }
 
 export const templatesRouter = router({
+  list: protectedProcedure
+    .input(listInputSchema)
+    .query(async ({ ctx, input }) => {
+      const db = ctx.db;
+      const orgId = await resolveOrgId(db, ctx.session as SessionWithOrg);
+
+      const conditions = [
+        eq(templates.orgId, orgId),
+        ...(input.provider ? [eq(templates.provider, input.provider)] : []),
+      ];
+
+      const rows = await db
+        .select({
+          id: templates.id,
+          orgId: templates.orgId,
+          provider: templates.provider,
+          providerTemplateId: templates.providerTemplateId,
+          name: templates.name,
+          alias: templates.alias,
+          isActive: templates.isActive,
+          createdAt: templates.createdAt,
+          updatedAt: templates.updatedAt,
+          syncedAt: templates.syncedAt,
+        })
+        .from(templates)
+        .where(and(...conditions))
+        .orderBy(templates.name);
+
+      return rows;
+    }),
+
+  setActive: protectedProcedure
+    .input(setActiveInputSchema)
+    .mutation(async ({ ctx, input }) => {
+      const db = ctx.db;
+      const orgId = await resolveOrgId(db, ctx.session as SessionWithOrg);
+
+      const [existing] = await db
+        .select({ id: templates.id, orgId: templates.orgId })
+        .from(templates)
+        .where(eq(templates.id, input.templateId))
+        .limit(1);
+
+      if (!existing || existing.orgId !== orgId) {
+        throw new TRPCError({
+          code: "NOT_FOUND",
+          message: "Template not found",
+        });
+      }
+
+      await db
+        .update(templates)
+        .set({
+          isActive: input.isActive,
+          updatedAt: new Date(),
+        })
+        .where(eq(templates.id, input.templateId));
+
+      return { ok: true };
+    }),
+
   sync: protectedProcedure
     .input(syncInputSchema)
     .mutation(async ({ ctx, input }) => {
       const db = ctx.db;
-      type SessionWithOrg = { activeOrganizationId?: string | null };
-      let orgId =
-        (ctx.session as SessionWithOrg).activeOrganizationId ?? undefined;
-
-      if (!orgId) {
-        const [first] = await db
-          .select({ id: organization.id })
-          .from(organization)
-          .limit(1);
-        orgId = first?.id;
-      }
-
-      if (!orgId) {
-        throw new TRPCError({
-          code: "UNAUTHORIZED",
-          message: "No organization context",
-        });
-      }
+      const orgId = await resolveOrgId(db, ctx.session as SessionWithOrg);
 
       const configCondition = and(
         eq(providerConfig.orgId, orgId),
