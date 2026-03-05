@@ -102,6 +102,9 @@ importers:
       '@sentimail/providers':
         specifier: workspace:*
         version: link:../../packages/providers
+      '@sentimail/shared-types':
+        specifier: workspace:*
+        version: link:../../packages/shared-types
       '@trpc/server':
         specifier: 'catalog:'
         version: 11.11.0(typescript@5.9.3)
@@ -118,9 +121,6 @@ importers:
       '@types/node':
         specifier: 'catalog:'
         version: 22.19.13
-      '@types/pg':
-        specifier: ^8.16.0
-        version: 8.18.0
       tsdown:
         specifier: ^0.16.5
         version: 0.16.8(typescript@5.9.3)

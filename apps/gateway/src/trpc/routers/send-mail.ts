@@ -3,6 +3,7 @@ import { env } from "@sentimail/env/gateway";
 import { z } from "zod";
 
 import { bearerProcedure, router } from "../index.js";
+import { errorMappingMiddleware } from "../middleware/error-mapping.js";
 
 const emailPayloadSchema = z.object({
   from: z.string().min(1),
@@ -18,8 +19,12 @@ const emailPayloadSchema = z.object({
   bcc: z.array(z.email()).optional(),
 });
 
+const sendProcedure = bearerProcedure.use(
+  errorMappingMiddleware as Parameters<typeof bearerProcedure.use>[0],
+);
+
 export const sendMailRouter = router({
-  resend: bearerProcedure
+  resend: sendProcedure
     .input(emailPayloadSchema)
     .mutation(async ({ input }) => {
       const result = await sendEmail({

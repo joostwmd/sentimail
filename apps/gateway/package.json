@@ -16,6 +16,7 @@
     "@sentimail/db": "workspace:*",
     "@sentimail/env": "workspace:*",
     "@sentimail/providers": "workspace:*",
+    "@sentimail/shared-types": "workspace:*",
     "@trpc/server": "catalog:",
     "hono": "catalog:",
     "zod": "catalog:"
