@@ -16,24 +16,25 @@ Add the `webhook_events` table to the database schema for storing verified webho
 - Drizzle ORM in `packages/db`
 - PostgreSQL
 - `org_id` required, FK to organization (Better Auth schema)
-- `pnpm db:generate` for migration
+- `pnpm db:push` for migration
 
 ## Implementation Plan
 
 ### 1. Schema
 
 1.1. Create `packages/db/src/schema/webhook-events.ts`:
-   - `id` (uuid, PK)
-   - `org_id` (text, notNull, FK → organization.id)
-   - `provider` (text, notNull)
-   - `event_type` (text, notNull)
-   - `provider_event_id` (text, nullable)
-   - `normalized_payload` (jsonb, notNull) — NormalizedWebhookEvent.payload shape
-   - `analysis_result` (jsonb, nullable) — populated by future AI analysis phase
-   - `raw_payload` (jsonb, notNull)
-   - `raw_headers` (jsonb, nullable)
-   - `received_at` (timestamp, notNull)
-   - Index on `(org_id, received_at)`, index on `provider_event_id`
+
+- `id` (uuid, PK)
+- `org_id` (text, notNull, FK → organization.id)
+- `provider` (text, notNull)
+- `event_type` (text, notNull)
+- `provider_event_id` (text, nullable)
+- `normalized_payload` (jsonb, notNull) — NormalizedWebhookEvent.payload shape
+- `analysis_result` (jsonb, nullable) — populated by future AI analysis phase
+- `raw_payload` (jsonb, notNull)
+- `raw_headers` (jsonb, nullable)
+- `received_at` (timestamp, notNull)
+- Index on `(org_id, received_at)`, index on `provider_event_id`
 
 1.2. Export from `packages/db/src/schema/index.ts`
 
