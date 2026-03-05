@@ -36,7 +36,6 @@ export const resendAdapter = {
     const resend = new Resend(opts.apiKey);
 
     const resendPayload = buildResendPayload(payload);
-    console.log("resendPayload", resendPayload);
     const { data, error } = await resend.emails.send(resendPayload);
 
     if (error) {
@@ -81,6 +80,9 @@ export const resendAdapter = {
     // eslint-disable-next-line no-constant-condition
     while (true) {
       const { data, error } = await resend.templates.list({ limit, after });
+
+      console.log("data", data);
+      console.log("error", error);
 
       if (error) {
         const err = error as { statusCode?: number; message?: string };

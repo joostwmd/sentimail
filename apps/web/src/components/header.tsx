@@ -7,6 +7,7 @@ export default function Header() {
   const links = [
     { to: "/", label: "Home" },
     { to: "/org/dashboard", label: "Dashboard" },
+    { to: "/org/templates", label: "Templates" },
     { to: "/org/send-email", label: "Send test email" },
     { to: "/org/settings/organization", label: "Organization" },
   ] as const;

@@ -80,6 +80,8 @@ export const templatesRouter = router({
       const db = ctx.db;
       const orgId = await resolveOrgId(db, ctx.session as SessionWithOrg);
 
+
+
       const conditions = [
         eq(templates.orgId, orgId),
         ...(input.provider ? [eq(templates.provider, input.provider)] : []),
@@ -145,7 +147,7 @@ export const templatesRouter = router({
         eq(providerConfig.orgId, orgId),
         eq(providerConfig.isActive, true),
       );
-      const configs = await db
+      let configs = await db
         .select()
         .from(providerConfig)
         .where(
@@ -153,6 +155,27 @@ export const templatesRouter = router({
             ? and(configCondition, eq(providerConfig.provider, input.provider))
             : configCondition,
         );
+
+      // Fallback: when no provider config exists, use env Resend key for resend provider
+      const targetProvider = input.provider ?? "resend";
+      if (configs.length === 0 && targetProvider === "resend") {
+        const envKey = env.RESEND_API_KEY ?? env.SYSTEM_EMAIL_API_KEY;
+        if (envKey) {
+          configs = [
+            {
+              id: "",
+              orgId,
+              provider: "resend" as const,
+              webhookSecretRef: null,
+              apiKeyRef: null,
+              defaultFrom: null,
+              isActive: true,
+              createdAt: new Date(),
+              updatedAt: new Date(),
+            },
+          ];
+        }
+      }
 
       let synced = 0;
       let deleted = 0;
@@ -163,11 +186,17 @@ export const templatesRouter = router({
           const apiKey = resolveApiKey(config.provider, {
             apiKeyRef: config.apiKeyRef,
           });
+
           fetchedTemplates = await listTemplates({
             provider: config.provider,
             apiKey,
           });
+
+          console.log("fetchedTemplates", fetchedTemplates);
         } catch (err) {
+          console.log("err", err);
+
+
           if (err instanceof CapabilityNotSupported) {
             throw new TRPCError({
               code: "BAD_REQUEST",
