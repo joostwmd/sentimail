@@ -6,6 +6,8 @@ block organisation creation when one org already exsist, ensuring one org der de
 
 update webhook handling to support various different events and upgrade reaction logic
 
+logging middleware for hono contexts
+
 All Email Events Explained
 Table
 
