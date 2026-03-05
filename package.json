@@ -15,7 +15,7 @@
     "dev:web": "turbo -F web dev",
     "dev:server": "turbo -F server dev",
     "dev:gateway": "turbo -F gateway dev",
-    "dev:webhook": "hookdeck listen 3002 resend --path /webhooks/resend",
+    "dev:webhook": "hookdeck listen 3002 resend --path /wh/resend",
     "db:push": "turbo -F @sentimail/db db:push",
     "db:studio": "turbo -F @sentimail/db db:studio",
     "db:generate": "turbo -F @sentimail/db db:generate",
