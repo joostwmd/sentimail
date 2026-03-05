@@ -357,11 +357,13 @@ Templates are a server/dashboard concern. The server syncs templates from the pr
 
 7.1 — Add templates table: id, org_id, provider (text), provider_template_id, name, alias, is_active, created_at, updated_at
 
-7.2 — tRPC templates.sync: look up active provider_configs, call `listTemplates(provider, { apiKey })` via `@sentimail/providers`, upsert into templates scoped to (org_id, provider, provider_template_id)
+7.2 — tRPC templates.sync: look up active provider_configs, call `listTemplates(provider, { apiKey })` via `@sentimail/providers`, upsert into templates scoped to (org_id, provider, provider_template_id). missing templates should be added, when a template was delete in the provider, they should be automatically deleted.
 
 7.3 — tRPC templates.list (filterable by provider) and templates.setActive
 
-7.4 — /templates UI: table with name, alias, provider badge, active toggle, last synced. Sync button label comes from config, not hardcoded.
+7.4 — /templates UI: table with name, alias, provider badge, active toggle, last synced.
+
+7.5 - each template should have a test button, where the system automatically sends the template via the gateway server
 
 Phase 8 — Monitoring Analysis
 8.1 — Add allowed_link_domains table. tRPC: allowedDomains.list/add/remove
