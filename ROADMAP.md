@@ -17,20 +17,20 @@ Last Updated: March 2026
 
 Monorepo Structure
 apps/
-  web/        → React dashboard (Vite + Shadcn + Tailwind)
-  server/     → Hono + tRPC (auth, templates, settings, system emails)
-  gateway/    → Hono standalone (email sending proxy, webhooks, fraud detection)
-  worker/     → BullMQ worker (dequeues + sends via @sentimail/providers)
+web/ → React dashboard (Vite + Shadcn + Tailwind)
+server/ → Hono + tRPC (auth, templates, settings, system emails)
+gateway/ → Hono standalone (email sending proxy, webhooks, fraud detection)
+worker/ → BullMQ worker (dequeues + sends via @sentimail/providers)
 
 packages/
-  shared-types/       → All shared interfaces and types
-  providers/          → @sentimail/providers: unified routing layer + adapter sub-packages
-    resend/           → @sentimail/providers-resend: Resend adapter implementation
-  db/                 → Drizzle schema + migrations
-  queue/              → BullMQ queue definition
-  vault/              → SecretStore interface + Vault HTTP client
-  sentimail-client/   → @sentimail/client: npm package for external business apps
-  typescript-config/  → Shared tsconfig base
+shared-types/ → All shared interfaces and types
+providers/ → @sentimail/providers: unified routing layer + adapter sub-packages
+resend/ → @sentimail/providers-resend: Resend adapter implementation
+db/ → Drizzle schema + migrations
+queue/ → BullMQ queue definition
+vault/ → SecretStore interface + Vault HTTP client
+sentimail-client/ → @sentimail/client: npm package for external business apps
+typescript-config/ → Shared tsconfig base
 
 Architecture: Client → Gateway → Providers
 Sentimail is self-hosted via Docker. External business applications install `@sentimail/client` from npm and send emails through the gateway. The gateway routes requests to the correct email provider via `@sentimail/providers`.
@@ -56,6 +56,7 @@ Provider Routing Model
 The `@sentimail/providers` package contains a static adapter map (`{ resend: resendAdapter }`). All dispatch functions take a `provider: string` as their first argument and route to the correct adapter. No runtime registration step is needed — adapters are resolved at import time.
 
 Adding a new provider:
+
 1. Create `packages/providers/{name}/` with a new ProviderAdapter implementation
 2. Add one import + one map entry in `packages/providers/src/router.ts`
 3. Zero changes to gateway, server, client SDK, or other adapters
@@ -84,31 +85,29 @@ Run pnpm build after structural changes — catch type errors across package bou
 Permission Tiers
 Table
 
-
-Tier	Rule
-✅ Always	Follow naming conventions, run tests, use shared types, stay in listed files
-⚠️ Ask first	Add new dependencies, change DB schema, add env vars, create unlisted files
-🚫 Never	Import adapter sub-packages directly in apps, store secrets in DB, skip migrations, edit CI config
+Tier Rule
+✅ Always Follow naming conventions, run tests, use shared types, stay in listed files
+⚠️ Ask first Add new dependencies, change DB schema, add env vars, create unlisted files
+🚫 Never Import adapter sub-packages directly in apps, store secrets in DB, skip migrations, edit CI config
 Phase Overview
 Table
 
-
-Phase	Name	Status	What Gets Built
-0	Shared Types	Done	All TypeScript interfaces every package depends on
-1	Provider Registry	Done (superseded by 4.9)	Original email-core registry + dispatch service
-2	Resend Adapter	Done	First concrete ProviderAdapter implementation
-3	Turborepo Scaffold	Done	Monorepo structure, apps, tooling, Docker base
-4	Auth & Organisations	Done	Better Auth + org plugin + invite-only signup
-4.8	Package scaffold	Done	@sentimail/client scaffold + local dev flows
-4.9	Provider Routing	Done	Unified @sentimail/providers package (replaces email-core)
-5	Gateway + Client SDK	Active	POST /send-mail/:provider + @sentimail/client send()
-6	Webhook Listener	—	Per-provider webhook endpoints on gateway
-7	Template Management	—	Sync, store, and activate provider templates (server)
-8	Monitoring Analysis	—	Cross-reference analysis, verdicts, email audit UI
-9	Fraud Response	—	Auto-revoke, alert emails, fraud config UI
-10	BullMQ Queue	—	Async job queue, worker process, job status endpoint
-11	Vault Integration	—	Secret storage, key rotation automation
-12	Docker & Smoke Test	—	Full compose stack + end-to-end smoke test
+Phase Name Status What Gets Built
+0 Shared Types Done All TypeScript interfaces every package depends on
+1 Provider Registry Done (superseded by 4.9) Original email-core registry + dispatch service
+2 Resend Adapter Done First concrete ProviderAdapter implementation
+3 Turborepo Scaffold Done Monorepo structure, apps, tooling, Docker base
+4 Auth & Organisations Done Better Auth + org plugin + invite-only signup
+4.8 Package scaffold Done @sentimail/client scaffold + local dev flows
+4.9 Provider Routing Done Unified @sentimail/providers package (replaces email-core)
+5 Gateway + Client SDK Active POST /send-mail/:provider + @sentimail/client send()
+6 Webhook Listener — Per-provider webhook endpoints on gateway
+7 Template Management — Sync, store, and activate provider templates (server)
+8 Monitoring Analysis — Cross-reference analysis, verdicts, email audit UI
+9 Fraud Response — Auto-revoke, alert emails, fraud config UI
+10 BullMQ Queue — Async job queue, worker process, job status endpoint
+11 Vault Integration — Secret storage, key rotation automation
+12 Docker & Smoke Test — Full compose stack + end-to-end smoke test
 Phase 0 — Shared Types & Provider Contract ✅
 No UI. No DB. Pure TypeScript. Do it first, touch it rarely.
 
@@ -120,17 +119,17 @@ ts
 
 Copy
 interface EmailPayload {
-  from: string
-  to: string[]
-  subject?: string
-  html?: string
-  text?: string
-  templateId?: string
-  templateData?: Record<string, unknown>
-  metadata?: Record<string, string>
-  replyTo?: string
-  cc?: string[]
-  bcc?: string[]
+from: string
+to: string[]
+subject?: string
+html?: string
+text?: string
+templateId?: string
+templateData?: Record<string, unknown>
+metadata?: Record<string, string>
+replyTo?: string
+cc?: string[]
+bcc?: string[]
 }
 0.3 — Define SendResult
 
@@ -138,10 +137,10 @@ ts
 
 Copy
 interface SendResult {
-  ok: boolean
-  providerMessageId?: string
-  statusCode?: number
-  error?: string
+ok: boolean
+providerMessageId?: string
+statusCode?: number
+error?: string
 }
 0.4 — Define ProviderCapabilities
 
@@ -149,12 +148,12 @@ ts
 
 Copy
 interface ProviderCapabilities {
-  supportsTemplates: boolean
-  supportsTemplateSend: boolean
-  supportsHtmlSend: boolean
-  supportsWebhookVerification: boolean
-  supportsApiKeyManagement: boolean
-  supportsListTemplates: boolean
+supportsTemplates: boolean
+supportsTemplateSend: boolean
+supportsHtmlSend: boolean
+supportsWebhookVerification: boolean
+supportsApiKeyManagement: boolean
+supportsListTemplates: boolean
 }
 0.5 — Define NormalizedWebhookEvent
 
@@ -162,21 +161,21 @@ ts
 
 Copy
 interface NormalizedWebhookEvent {
-  type: 'email.sent' | 'email.delivered' | 'email.bounced'
-       | 'email.complained' | 'email.opened' | 'email.clicked' | string
-  provider: string
-  providerEventId: string
-  timestamp: string
-  payload: {
-    emailId?: string
-    templateId?: string
-    from?: string
-    to?: string[]
-    subject?: string
-    metadata?: Record<string, string>
-    clickedLink?: string
-  }
-  raw: unknown
+type: 'email.sent' | 'email.delivered' | 'email.bounced'
+| 'email.complained' | 'email.opened' | 'email.clicked' | string
+provider: string
+providerEventId: string
+timestamp: string
+payload: {
+emailId?: string
+templateId?: string
+from?: string
+to?: string[]
+subject?: string
+metadata?: Record<string, string>
+clickedLink?: string
+}
+raw: unknown
 }
 0.6 — Define NormalizedTemplate
 
@@ -184,10 +183,10 @@ ts
 
 Copy
 interface NormalizedTemplate {
-  providerTemplateId: string
-  name: string
-  alias?: string
-  createdAt: string
+providerTemplateId: string
+name: string
+alias?: string
+createdAt: string
 }
 0.7 — Define ProviderAdapter
 
@@ -195,17 +194,17 @@ ts
 
 Copy
 interface ProviderAdapter {
-  readonly id: string
-  readonly capabilities: ProviderCapabilities
-  send(payload: EmailPayload, opts: { apiKey: string }): Promise<SendResult>
-  verifyAndNormalizeWebhook(
-    rawBody: string,
-    headers: Record<string, string>,
-    webhookSecret: string
-  ): Promise<NormalizedWebhookEvent>
-  listTemplates?(opts: { apiKey: string }): Promise<NormalizedTemplate[]>
-  createApiKey?(name: string, permission: 'full_access' | 'sending_access'): Promise<{ id: string; secret: string }>
-  deleteApiKey?(keyId: string, opts: { apiKey: string }): Promise<void>
+readonly id: string
+readonly capabilities: ProviderCapabilities
+send(payload: EmailPayload, opts: { apiKey: string }): Promise<SendResult>
+verifyAndNormalizeWebhook(
+rawBody: string,
+headers: Record<string, string>,
+webhookSecret: string
+): Promise<NormalizedWebhookEvent>
+listTemplates?(opts: { apiKey: string }): Promise<NormalizedTemplate[]>
+createApiKey?(name: string, permission: 'full_access' | 'sending_access'): Promise<{ id: string; secret: string }>
+deleteApiKey?(keyId: string, opts: { apiKey: string }): Promise<void>
 }
 0.8 — Define AnalysisResult
 
@@ -213,11 +212,11 @@ ts
 
 Copy
 interface AnalysisResult {
-  passedGatewayCheck: boolean
-  passedTemplateCheck: boolean
-  passedLinkCheck: boolean
-  suspiciousLinks: string[]
-  verdict: 'clean' | 'suspicious' | 'fraudulent'
+passedGatewayCheck: boolean
+passedTemplateCheck: boolean
+passedLinkCheck: boolean
+suspiciousLinks: string[]
+verdict: 'clean' | 'suspicious' | 'fraudulent'
 }
 0.9 — Define EmailJobData
 
@@ -225,11 +224,11 @@ ts
 
 Copy
 interface EmailJobData {
-  orgId: string
-  provider: string
-  dedupeKey: string
-  requestId: string
-  payload: EmailPayload
+orgId: string
+provider: string
+dedupeKey: string
+requestId: string
+payload: EmailPayload
 }
 0.10 — Define typed error classes: CapabilityNotSupported, WebhookVerificationError, ProviderAuthError, ProviderRateLimitError, ProviderServerError, ApiKeyDeleteError
 
@@ -279,7 +278,7 @@ Phase 3 — Turborepo Scaffold ✅
 3.9 — Hookdeck dev tooling: dev:webhook script, document tunnel URL in README.md
 
 Phase 4 — Auth & Organisations ✅
-4.1 — Install better-auth in apps/server. Email + password provider. Mount on Hono: app.on(['GET','POST'], '/api/auth/**', ...)
+4.1 — Install better-auth in apps/server. Email + password provider. Mount on Hono: app.on(['GET','POST'], '/api/auth/\*\*', ...)
 
 4.2 — Run npx better-auth generate → emit Drizzle schema → add to packages/db/schema → migrate
 
@@ -300,9 +299,9 @@ Create packages/sentimail-client (or equivalent publishable package) with TypeSc
 
 4.8.2 — Add build tooling: tsdown or tsc, build script producing dist/, ensure pnpm build from root includes the package. Export barrel from index.ts (placeholder types/shape for now)
 
-4.8.3 — Document local development flow: workspace:* dependencies for internal consumers, pnpm build from monorepo root, pnpm link or npm pack for external testing. Add to README or CONTRIBUTING.
+4.8.3 — Document local development flow: workspace:\* dependencies for internal consumers, pnpm build from monorepo root, pnpm link or npm pack for external testing. Add to README or CONTRIBUTING.
 
-4.8.4 — Verify: pnpm build succeeds, package can be consumed via workspace:* from apps/gateway or apps/web
+4.8.4 — Verify: pnpm build succeeds, package can be consumed via workspace:\* from apps/gateway or apps/web
 
 Phase 4.9 — Unified Provider Routing ✅
 Replace runtime `registerAdapter()` pattern with static adapter map in `@sentimail/providers`. See SENTIMAIL-042 (ADR) for full rationale.
@@ -343,7 +342,7 @@ The gateway is the core email infrastructure endpoint. External business apps us
 Phase 6 — Webhook Listener
 Per-provider webhook endpoints on the gateway. Receives delivery notifications from providers, verifies signatures, normalizes events, stores for analysis.
 
-6.1 — `POST /webhook/:provider` in apps/gateway. Read raw body as text — never parse before verification. Extract provider from URL param.
+6.1 — `POST /wh/:provider` in apps/gateway. Read raw body as text — never parse before verification. Extract provider from URL param.
 
 6.2 — Look up webhookSecret from provider_configs (or env) by provider. Call `verifyWebhook(provider, rawBody, headers, webhookSecret)` via `@sentimail/providers`. Return 400 on invalid signature.
 
@@ -415,9 +414,9 @@ ts
 
 Copy
 interface SecretStore {
-  get(path: string): Promise<string>
-  put(path: string, value: string): Promise<void>
-  delete(path: string): Promise<void>
+get(path: string): Promise<string>
+put(path: string, value: string): Promise<void>
+delete(path: string): Promise<void>
 }
 11.3 — Migrate API key storage: write to Vault at sentimail/{provider}/keys/{id}, store vault_ref in DB. Worker reads from Vault before each send.
 
