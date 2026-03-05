@@ -39,10 +39,20 @@ Add a "Test" button to each template row that opens a dialog. User enters recipi
 ### 2. Test dialog component
 
 2.1. Create `apps/web/src/components/templates/test-template-dialog.tsx`:
-   - Props: `template: { id, providerTemplateId, name, provider }`, `open`, `onOpenChange`, `onSuccess`
-   - Form: To (email input, required), Template data (optional — JSON key-value or simple fields; can be minimal/placeholder for Phase 7)
-   - For simplicity, omit templateData input initially — pass empty object. Templates without variables will work. Add templateData UI in a follow-up if needed.
-   - Submit: call `trpc.templates.sendTest.mutate({ templateId: template.id, to })`
+   - Props: `template: { id, providerTemplateId, name, provider, variables }`, `open`, `onOpenChange`, `onSuccess`
+   - `variables` comes from the `templates.list` query — shape: `Array<{ key: string; type: string; fallbackValue?: string | number | null }>`
+
+2.2. Form layout:
+   - **To** — email input (required)
+   - **Template variables** — if `template.variables` is a non-empty array, render a section with a labeled input for each variable:
+     - Label: the variable `key` (e.g. "name", "order_id")
+     - Input placeholder: the variable's `fallbackValue` (e.g. "User")
+     - All variable inputs are optional — when left empty the provider uses the fallback value
+   - If the template has no variables, skip the variables section entirely
+
+2.3. On submit:
+   - Collect filled-in variable inputs into a `Record<string, string>` (only include keys where the user typed a value)
+   - Call `trpc.templates.sendTest.mutate({ templateId: template.id, to, templateData })` — pass `templateData` only when at least one variable was filled
    - On success: toast.success, onOpenChange(false), onSuccess?.()
    - On error: toast.error
 
@@ -51,7 +61,7 @@ Add a "Test" button to each template row that opens a dialog. User enters recipi
 3.1. Update [apps/web/src/components/templates/template-cell.tsx](apps/web/src/components/templates/template-cell.tsx) (from SENTIMAIL-057):
    - Add Test button (e.g. "Test" or icon)
    - On click: open TestTemplateDialog with template
-   - Pass template prop (id, providerTemplateId, name, provider)
+   - Pass template prop (id, providerTemplateId, name, provider, variables)
 
 ### 4. Error handling
 
@@ -68,6 +78,9 @@ Add a "Test" button to each template row that opens a dialog. User enters recipi
 
 - Each template row has a Test button
 - Clicking Test opens dialog with "To" email input
+- When the template has variables, the dialog shows a labeled input for each variable with its `fallbackValue` as placeholder
+- Variable inputs are optional — omitted values fall back to the provider default
+- Filled-in variables are sent as `templateData` in the send call
 - Submit sends template via gateway, shows toast on success/error
 - Dialog closes on success
 - `pnpm build` succeeds from root
