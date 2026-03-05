@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, test, vi } from "vitest";
 
+import { sentEmails } from "@sentimail/db/schema/sent-emails";
 import * as providers from "@sentimail/providers";
 import type { SendResult } from "@sentimail/providers";
 
@@ -7,8 +8,18 @@ import { t } from "../trpc/index.js";
 import { appRouter } from "../trpc/routers/index.js";
 import { createContext } from "../trpc/context.js";
 
+const { insertMock, valuesMock } = vi.hoisted(() => {
+  const values = vi.fn().mockResolvedValue(undefined);
+  const insert = vi.fn().mockReturnValue({ values });
+  return {
+    insertMock: insert,
+    valuesMock: values,
+    mockDb: { insert },
+  };
+});
+
 vi.mock("@sentimail/db", () => ({
-  db: {},
+  db: { insert: insertMock },
 }));
 
 vi.mock("@sentimail/providers", async () => {
@@ -26,6 +37,8 @@ describe("sendMail.resend", () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
+    valuesMock.mockResolvedValue(undefined);
+    insertMock.mockReturnValue({ values: valuesMock });
     sendEmailMock.mockResolvedValue({
       ok: true,
       providerMessageId: "msg_123",
@@ -61,6 +74,26 @@ describe("sendMail.resend", () => {
         subject: "Test",
       },
       apiKey: expect.any(String),
+    });
+
+    expect(insertMock).toHaveBeenCalledTimes(1);
+    expect(insertMock).toHaveBeenCalledWith(sentEmails);
+    expect(valuesMock).toHaveBeenCalledWith(
+      expect.objectContaining({
+        provider: "resend",
+        providerMessageId: "msg_123",
+        from: "from@example.com",
+        to: '["to@example.com"]',
+        subject: "Test",
+        templateId: null,
+        sentViaGateway: true,
+        isSystem: false,
+        orgId: null,
+        rawProviderResponse: { ok: true, providerMessageId: "msg_123" },
+      })
+    );
+    expect(valuesMock.mock.calls[0]?.[0]).toMatchObject({
+      sentAt: expect.any(Date),
     });
   });
 
@@ -104,5 +137,58 @@ describe("sendMail.resend", () => {
     });
 
     expect(sendEmailMock).not.toHaveBeenCalled();
+  });
+
+  test("failed send does not insert into sent_emails", async () => {
+    sendEmailMock.mockResolvedValueOnce({
+      ok: false,
+      error: "Validation failed",
+    } satisfies SendResult);
+
+    const createCaller = t.createCallerFactory(appRouter);
+    const req = new Request("http://localhost", {
+      headers: { Authorization: `Bearer ${secret}` },
+    });
+    const ctx = await createContext({
+      context: { req: { raw: req } } as never,
+    });
+    const caller = createCaller(ctx);
+
+    const result = await caller.sendMail.resend({
+      from: "from@example.com",
+      to: ["to@example.com"],
+      subject: "Test",
+    });
+
+    expect(result).toEqual({
+      ok: false,
+      error: "Validation failed",
+    });
+    expect(insertMock).not.toHaveBeenCalled();
+    expect(valuesMock).not.toHaveBeenCalled();
+  });
+
+  test("insert failure does not block SendResult response", async () => {
+    valuesMock.mockRejectedValueOnce(new Error("DB connection failed"));
+
+    const createCaller = t.createCallerFactory(appRouter);
+    const req = new Request("http://localhost", {
+      headers: { Authorization: `Bearer ${secret}` },
+    });
+    const ctx = await createContext({
+      context: { req: { raw: req } } as never,
+    });
+    const caller = createCaller(ctx);
+
+    const result = await caller.sendMail.resend({
+      from: "from@example.com",
+      to: ["to@example.com"],
+      subject: "Test",
+    });
+
+    expect(result).toEqual({
+      ok: true,
+      providerMessageId: "msg_123",
+    });
   });
 });

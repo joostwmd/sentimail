@@ -1,3 +1,5 @@
+import { db } from "@sentimail/db";
+import { sentEmails } from "@sentimail/db/schema/sent-emails";
 import { sendEmail } from "@sentimail/providers";
 import { env } from "@sentimail/env/gateway";
 import { z } from "zod";
@@ -26,12 +28,34 @@ const sendProcedure = bearerProcedure.use(
 export const sendMailRouter = router({
   resend: sendProcedure
     .input(emailPayloadSchema)
-    .mutation(async ({ input }) => {
+    .mutation(async ({ ctx, input }) => {
       const result = await sendEmail({
         provider: "resend",
         payload: input,
         apiKey: env.RESEND_API_KEY,
       });
+
+      if (result.ok) {
+        try {
+          await (ctx.db as typeof db).insert(sentEmails).values({
+            provider: "resend",
+            providerMessageId: result.providerMessageId ?? null,
+            from: input.from,
+            to: JSON.stringify(input.to),
+            subject: input.subject ?? null,
+            templateId: input.templateId ?? null,
+            sentViaGateway: true,
+            isSystem: false,
+            rawProviderResponse: result as unknown as Record<string, unknown>,
+            sentAt: new Date(),
+            orgId: null,
+          });
+        } catch (err) {
+          console.error("Failed to log send to sent_emails:", err);
+          // Do not fail the send response per SENTIMAIL-048
+        }
+      }
+
       return result;
     }),
 });

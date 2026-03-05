@@ -14,9 +14,11 @@ import { t } from "../trpc/index.js";
 import { appRouter } from "../trpc/routers/index.js";
 import { createContext } from "../trpc/context.js";
 
-vi.mock("@sentimail/db", () => ({
-  db: {},
-}));
+vi.mock("@sentimail/db", () => {
+  const values = vi.fn().mockResolvedValue(undefined);
+  const insert = vi.fn().mockReturnValue({ values });
+  return { db: { insert } };
+});
 
 vi.mock("@sentimail/providers", async () => {
   const actual = await vi.importActual<typeof providers>("@sentimail/providers");
