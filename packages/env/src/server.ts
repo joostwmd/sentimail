@@ -18,6 +18,8 @@ export const env = createEnv({
     /** System auth emails: when not set, links are logged to console (n8n-style fallback) */
     SYSTEM_EMAIL_API_KEY: z.string(),
     SYSTEM_FROM_EMAIL: z.email(),
+    /** Resend API key for template sync when provider_configs has no api_key_ref (optional; falls back to SYSTEM_EMAIL_API_KEY) */
+    RESEND_API_KEY: z.string().optional(),
 
     DASHBOARD_SERVER_PORT: z.number().default(3000),
     /** Gateway URL for server→gateway tRPC calls (e.g. http://localhost:3002) */
