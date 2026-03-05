@@ -44,6 +44,13 @@ import {
 
 const verifyWebhookMock = vi.mocked(providers.verifyWebhook);
 
+/** Minimal Svix headers required to pass early validation (actual verification is mocked) */
+const SVIX_HEADERS = {
+  "svix-signature": "v1,test",
+  "svix-id": "msg_1",
+  "svix-timestamp": "1709452800",
+};
+
 function mockDbWithOrg() {
   mockSelect.mockReturnValue({
     from: vi.fn().mockReturnValue({
@@ -82,7 +89,7 @@ describe("POST /wh/:provider", () => {
     const res = await app.request("/wh/resend", {
       method: "POST",
       body: rawBody,
-      headers: { "content-type": "application/json" },
+      headers: { "content-type": "application/json", ...SVIX_HEADERS },
     });
 
     expect(res.status).toBe(200);
@@ -121,7 +128,7 @@ describe("POST /wh/:provider", () => {
     const res = await app.request("/wh/resend", {
       method: "POST",
       body: "tampered",
-      headers: {},
+      headers: SVIX_HEADERS,
     });
 
     expect(res.status).toBe(400);
@@ -137,7 +144,7 @@ describe("POST /wh/:provider", () => {
     const res = await app.request("/wh/resend", {
       method: "POST",
       body: "{}",
-      headers: {},
+      headers: SVIX_HEADERS,
     });
 
     expect(res.status).toBe(400);
@@ -173,6 +180,20 @@ describe("POST /wh/:provider", () => {
     expect(verifyWebhookMock).not.toHaveBeenCalled();
   });
 
+  test("missing Svix headers → 400 with debug hint", async () => {
+    const res = await app.request("/wh/resend", {
+      method: "POST",
+      body: "{}",
+      headers: { "content-type": "application/json" },
+    });
+
+    expect(res.status).toBe(400);
+    const json = await res.json();
+    expect((json as { error: string }).error).toBe("Invalid signature");
+    expect((json as { debug: string }).debug).toContain("svix-signature");
+    expect(verifyWebhookMock).not.toHaveBeenCalled();
+  });
+
   test("raw body passed to verifyWebhook unchanged", async () => {
     const rawPayload = '{"nested":{"deep":true},"array":[1,2]}';
     verifyWebhookMock.mockResolvedValue({
@@ -187,7 +208,7 @@ describe("POST /wh/:provider", () => {
     await app.request("/wh/resend", {
       method: "POST",
       body: rawPayload,
-      headers: {},
+      headers: SVIX_HEADERS,
     });
 
     expect(verifyWebhookMock).toHaveBeenCalledWith(
@@ -211,7 +232,7 @@ describe("POST /wh/:provider", () => {
     const res = await app.request("/wh/resend", {
       method: "POST",
       body: "{}",
-      headers: {},
+      headers: SVIX_HEADERS,
     });
 
     expect(res.status).toBe(200);
@@ -232,7 +253,7 @@ describe("POST /wh/:provider", () => {
     await app.request("/wh/resend", {
       method: "POST",
       body: rawBody,
-      headers: {},
+      headers: SVIX_HEADERS,
     });
 
     const insertedRow = mockValues.mock.calls[0]?.[0];

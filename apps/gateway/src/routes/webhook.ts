@@ -26,6 +26,10 @@ export async function webhookHandler(c: Context) {
     headersRecord[key.toLowerCase()] = value;
   }
 
+  const svixSignature = headersRecord["svix-signature"];
+  const svixId = headersRecord["svix-id"];
+  const svixTimestamp = headersRecord["svix-timestamp"];
+
   const orgs = await db
     .select({ id: organization.id })
     .from(organization)
@@ -42,6 +46,16 @@ export async function webhookHandler(c: Context) {
 
   if (!webhookSecret) {
     return c.json({ error: "Webhook not configured" }, 400);
+  }
+
+  if (!svixSignature || !svixId || !svixTimestamp) {
+    return c.json(
+      {
+        error: "Invalid signature",
+        debug: "Missing svix-signature, svix-id, or svix-timestamp headers. Ensure the tunnel (e.g. Hookdeck) forwards all request headers.",
+      },
+      400
+    );
   }
 
   try {
@@ -69,7 +83,7 @@ export async function webhookHandler(c: Context) {
         receivedAt: new Date(),
       });
     } catch (err) {
-      console.error("Failed to persist webhook event:", err);
+      console.error("[webhook] Failed to persist webhook event:", err);
       // Do not fail webhook response per SENTIMAIL-052
     }
 

@@ -97,8 +97,11 @@ If `normalized_payload` contains Resend-specific keys like `email_id` or raw `da
 
 | Issue | Check |
 |-------|-------|
-| `Invalid signature` 400 | `RESEND_WEBHOOK_SECRET` matches the signing secret from Resend webhook config |
-| No row in `webhook_events` | Gateway logs for errors; ensure at least one org exists in DB |
+| `Invalid signature` 400 | `RESEND_WEBHOOK_SECRET` matches the signing secret from Resend webhook config exactly; ensure tunnel forwards raw body and all headers unchanged |
+| `Invalid signature` 400 with `debug` in response | Hookdeck may not be forwarding `svix-signature`, `svix-id`, `svix-timestamp`. Ensure the Hookdeck connection passes through all request headers |
+| `No organization configured` 400 | Run DB seed or create an organization; gateway requires at least one org |
+| `Webhook not configured` 400 | Set `RESEND_WEBHOOK_SECRET` in `apps/gateway/.env`; restart gateway after changing env |
+| No row in `webhook_events` | Check gateway terminal for `[webhook] Failed to persist webhook event:` and DB connection |
 | Webhook never reaches gateway | Hookdeck path is `/wh/resend`; gateway is running on 3002 |
 | Hookdeck tunnel URL changed | Copy the new URL from `pnpm dev:webhook` output and update Resend endpoint URL |
 
