@@ -18,6 +18,8 @@ export const env = createEnv({
     /** System auth emails: when not set, links are logged to console (n8n-style fallback) */
     SYSTEM_EMAIL_API_KEY: z.string(),
     SYSTEM_FROM_EMAIL: z.email(),
+
+    DASHBOARD_SERVER_PORT: z.number().default(3000),
   },
   runtimeEnv: process.env,
   emptyStringAsUndefined: true,

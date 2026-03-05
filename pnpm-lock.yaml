@@ -90,6 +90,9 @@ importers:
       '@sentimail/client':
         specifier: workspace:*
         version: link:../../packages/sentimail-client
+      '@sentimail/env':
+        specifier: workspace:*
+        version: link:../../packages/env
       '@sentimail/providers':
         specifier: workspace:*
         version: link:../../packages/providers
@@ -112,6 +115,9 @@ importers:
       typescript:
         specifier: 'catalog:'
         version: 5.9.3
+      vitest:
+        specifier: ^2.1.0
+        version: 2.1.9(@types/node@22.19.13)(lightningcss@1.31.1)(msw@2.12.10(@types/node@22.19.13)(typescript@5.9.3))
 
   apps/server:
     dependencies:
@@ -6440,7 +6446,6 @@ snapshots:
     optionalDependencies:
       msw: 2.12.10(@types/node@22.19.13)(typescript@5.9.3)
       vite: 5.4.21(@types/node@22.19.13)(lightningcss@1.31.1)
-    optional: true
 
   '@vitest/mocker@2.1.9(msw@2.12.10(@types/node@25.3.3)(typescript@5.9.3))(vite@5.4.21(@types/node@25.3.3)(lightningcss@1.31.1))':
     dependencies:
@@ -8633,7 +8638,6 @@ snapshots:
       - sugarss
       - supports-color
       - terser
-    optional: true
 
   vite-node@2.1.9(@types/node@25.3.3)(lightningcss@1.31.1):
     dependencies:
@@ -8662,7 +8666,6 @@ snapshots:
       '@types/node': 22.19.13
       fsevents: 2.3.3
       lightningcss: 1.31.1
-    optional: true
 
   vite@5.4.21(@types/node@25.3.3)(lightningcss@1.31.1):
     dependencies:
@@ -8723,7 +8726,6 @@ snapshots:
       - sugarss
       - supports-color
       - terser
-    optional: true
 
   vitest@2.1.9(@types/node@25.3.3)(lightningcss@1.31.1)(msw@2.12.10(@types/node@25.3.3)(typescript@5.9.3)):
     dependencies:

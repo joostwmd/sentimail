@@ -1,0 +1,16 @@
+import "dotenv/config";
+import { createEnv } from "@t3-oss/env-core";
+import { z } from "zod";
+
+export const env = createEnv({
+  server: {
+    /** Shared secret for gateway Bearer auth — min 16 chars; generate via: openssl rand -base64 32 */
+    GATEWAY_SECRET: z.string().min(16),
+    NODE_ENV: z
+      .enum(["development", "production", "test"])
+      .default("development"),
+    GATEWAY_SERVER_PORT: z.number().default(3002),
+  },
+  runtimeEnv: process.env,
+  emptyStringAsUndefined: true,
+});

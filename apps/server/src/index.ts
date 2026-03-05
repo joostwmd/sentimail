@@ -44,7 +44,7 @@ async function main() {
   serve(
     {
       fetch: app.fetch,
-      port: 3000,
+      port: Number(env.DASHBOARD_SERVER_PORT),
     },
     (info) => {
       console.log(`Server is running on http://localhost:${info.port}`);
