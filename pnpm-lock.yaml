@@ -87,18 +87,30 @@ importers:
       '@hono/node-server':
         specifier: ^1.14.4
         version: 1.19.9(hono@4.12.3)
+      '@hono/trpc-server':
+        specifier: ^0.4.0
+        version: 0.4.2(@trpc/server@11.11.0(typescript@5.9.3))(hono@4.12.3)
       '@sentimail/client':
         specifier: workspace:*
         version: link:../../packages/sentimail-client
+      '@sentimail/db':
+        specifier: workspace:*
+        version: link:../../packages/db
       '@sentimail/env':
         specifier: workspace:*
         version: link:../../packages/env
       '@sentimail/providers':
         specifier: workspace:*
         version: link:../../packages/providers
+      '@trpc/server':
+        specifier: 'catalog:'
+        version: 11.11.0(typescript@5.9.3)
       hono:
         specifier: 'catalog:'
         version: 4.12.3
+      zod:
+        specifier: 'catalog:'
+        version: 4.3.6
     devDependencies:
       '@sentimail/config':
         specifier: workspace:*
@@ -106,6 +118,9 @@ importers:
       '@types/node':
         specifier: 'catalog:'
         version: 22.19.13
+      '@types/pg':
+        specifier: ^8.16.0
+        version: 8.18.0
       tsdown:
         specifier: ^0.16.5
         version: 0.16.8(typescript@5.9.3)

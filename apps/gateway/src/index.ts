@@ -1,24 +1,27 @@
-import { type EmailPayload } from "@sentimail/client";
-import { sendEmail, verifyWebhook } from "@sentimail/providers";
+import { trpcServer } from "@hono/trpc-server";
 import { serve } from "@hono/node-server";
 import { Hono } from "hono";
 
-import { authMiddleware } from "./middleware/auth.js";
+import { env } from "@sentimail/env/gateway";
+
+import { createContext } from "./trpc/context.js";
+import { appRouter } from "./trpc/routers/index.js";
 
 const app = new Hono();
-
-// Placeholder for Phase 5: gateway will expose POST /send-mail/:provider
-void sendEmail;
-void verifyWebhook;
-void (undefined as EmailPayload | undefined);
-
-app.use("/send-mail/*", authMiddleware);
 
 app.get("/health", (c) => {
   return c.json({ status: "ok" });
 });
 
-const port = Number(process.env.GATEWAY_SERVER_PORT!);
+app.use(
+  "/trpc/*",
+  trpcServer({
+    router: appRouter,
+    createContext: (_opts, context) => createContext({ context }),
+  }),
+);
+
+const port = env.GATEWAY_SERVER_PORT;
 
 serve(
   {

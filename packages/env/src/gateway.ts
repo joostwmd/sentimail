@@ -6,10 +6,12 @@ export const env = createEnv({
   server: {
     /** Shared secret for gateway Bearer auth — min 16 chars; generate via: openssl rand -base64 32 */
     GATEWAY_SECRET: z.string().min(16),
+    /** Resend API key for send-mail procedures */
+    RESEND_API_KEY: z.string().min(1),
     NODE_ENV: z
       .enum(["development", "production", "test"])
       .default("development"),
-    GATEWAY_SERVER_PORT: z.number().default(3002),
+    GATEWAY_SERVER_PORT: z.coerce.number().default(3002),
   },
   runtimeEnv: process.env,
   emptyStringAsUndefined: true,

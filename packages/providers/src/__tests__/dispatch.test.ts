@@ -35,11 +35,15 @@ describe("sendEmail", () => {
     const mock = createMockAdapter();
     vi.spyOn(router, "getAdapter").mockReturnValue(mock as never);
 
-    const result = await sendEmail("mock", {
-      from: "a@b.com",
-      to: ["c@d.com"],
-      html: "<p>Hi</p>",
-    }, { apiKey: "sk_test" });
+    const result = await sendEmail({
+      provider: "mock",
+      payload: {
+        from: "a@b.com",
+        to: ["c@d.com"],
+        html: "<p>Hi</p>",
+      },
+      apiKey: "sk_test",
+    });
 
     expect(result).toEqual({ ok: true, providerMessageId: "msg_1" });
     expect(mock.send).toHaveBeenCalledWith(
@@ -62,7 +66,11 @@ describe("sendEmail", () => {
     vi.spyOn(router, "getAdapter").mockReturnValue(mock as never);
 
     await expect(
-      sendEmail("mock", { from: "a@b.com", to: ["c@d.com"], html: "<p>Hi</p>" }, { apiKey: "sk" }),
+      sendEmail({
+        provider: "mock",
+        payload: { from: "a@b.com", to: ["c@d.com"], html: "<p>Hi</p>" },
+        apiKey: "sk",
+      }),
     ).rejects.toThrow(CapabilityNotSupported);
   });
 
@@ -80,7 +88,11 @@ describe("sendEmail", () => {
     vi.spyOn(router, "getAdapter").mockReturnValue(mock as never);
 
     await expect(
-      sendEmail("mock", { from: "a@b.com", to: ["c@d.com"], templateId: "tmpl_1" }, { apiKey: "sk" }),
+      sendEmail({
+        provider: "mock",
+        payload: { from: "a@b.com", to: ["c@d.com"], templateId: "tmpl_1" },
+        apiKey: "sk",
+      }),
     ).rejects.toThrow(CapabilityNotSupported);
   });
 
@@ -97,11 +109,11 @@ describe("sendEmail", () => {
     });
     vi.spyOn(router, "getAdapter").mockReturnValue(mock as never);
 
-    const result = await sendEmail(
-      "mock",
-      { from: "a@b.com", to: ["c@d.com"], text: "Plain" },
-      { apiKey: "sk" },
-    );
+    const result = await sendEmail({
+      provider: "mock",
+      payload: { from: "a@b.com", to: ["c@d.com"], text: "Plain" },
+      apiKey: "sk",
+    });
 
     expect(result.ok).toBe(true);
   });
@@ -109,7 +121,11 @@ describe("sendEmail", () => {
   test("throws for unknown provider (delegates to router)", async () => {
     vi.restoreAllMocks();
     await expect(
-      sendEmail("nonexistent", { from: "a@b.com", to: ["c@d.com"] }, { apiKey: "sk" }),
+      sendEmail({
+        provider: "nonexistent",
+        payload: { from: "a@b.com", to: ["c@d.com"] },
+        apiKey: "sk",
+      }),
     ).rejects.toThrow(/Unknown provider/);
   });
 });
@@ -119,7 +135,12 @@ describe("verifyWebhook", () => {
     const mock = createMockAdapter();
     vi.spyOn(router, "getAdapter").mockReturnValue(mock as never);
 
-    const result = await verifyWebhook("mock", "raw-body", { "svix-signature": "sig" }, "whsec");
+    const result = await verifyWebhook({
+      provider: "mock",
+      rawBody: "raw-body",
+      headers: { "svix-signature": "sig" },
+      webhookSecret: "whsec",
+    });
 
     expect(result.type).toBe("email.sent");
     expect(mock.verifyAndNormalizeWebhook).toHaveBeenCalledWith("raw-body", { "svix-signature": "sig" }, "whsec");
@@ -139,7 +160,12 @@ describe("verifyWebhook", () => {
     vi.spyOn(router, "getAdapter").mockReturnValue(mock as never);
 
     await expect(
-      verifyWebhook("mock", "body", {}, "secret"),
+      verifyWebhook({
+        provider: "mock",
+        rawBody: "body",
+        headers: {},
+        webhookSecret: "secret",
+      }),
     ).rejects.toThrow(CapabilityNotSupported);
   });
 });
@@ -150,7 +176,7 @@ describe("listTemplates", () => {
     vi.spyOn(router, "getAdapter").mockReturnValue(mock as never);
 
     await expect(
-      listTemplates("mock", { apiKey: "sk" }),
+      listTemplates({ provider: "mock", apiKey: "sk" }),
     ).rejects.toThrow(CapabilityNotSupported);
   });
 
@@ -169,7 +195,7 @@ describe("listTemplates", () => {
     });
     vi.spyOn(router, "getAdapter").mockReturnValue(mock as never);
 
-    const result = await listTemplates("mock", { apiKey: "sk" });
+    const result = await listTemplates({ provider: "mock", apiKey: "sk" });
     expect(result).toEqual(templates);
   });
 });

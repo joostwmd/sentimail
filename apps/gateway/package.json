@@ -11,10 +11,14 @@
   },
   "dependencies": {
     "@hono/node-server": "^1.14.4",
+    "@hono/trpc-server": "^0.4.0",
     "@sentimail/client": "workspace:*",
+    "@sentimail/db": "workspace:*",
     "@sentimail/env": "workspace:*",
     "@sentimail/providers": "workspace:*",
-    "hono": "catalog:"
+    "@trpc/server": "catalog:",
+    "hono": "catalog:",
+    "zod": "catalog:"
   },
   "devDependencies": {
     "@sentimail/config": "workspace:*",

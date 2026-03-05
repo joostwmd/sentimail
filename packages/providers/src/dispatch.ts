@@ -3,16 +3,18 @@ import {
   type NormalizedTemplate,
   type NormalizedWebhookEvent,
   type SendResult,
+  type SupportedProvider,
   CapabilityNotSupported,
 } from "@sentimail/shared-types";
 
 import { getAdapter } from "./router.js";
 
-export async function sendEmail(
-  provider: string,
-  payload: EmailPayload,
-  opts: { apiKey: string },
-): Promise<SendResult> {
+export async function sendEmail(opts: {
+  provider: SupportedProvider;
+  payload: EmailPayload;
+  apiKey: string;
+}): Promise<SendResult> {
+  const { provider, payload, apiKey } = opts;
   const adapter = getAdapter(provider);
 
   if (payload.html && !adapter.capabilities.supportsHtmlSend) {
@@ -30,15 +32,16 @@ export async function sendEmail(
     );
   }
 
-  return adapter.send(payload, { apiKey: opts.apiKey });
+  return adapter.send(payload, { apiKey });
 }
 
-export async function verifyWebhook(
-  provider: string,
-  rawBody: string,
-  headers: Record<string, string>,
-  webhookSecret: string,
-): Promise<NormalizedWebhookEvent> {
+export async function verifyWebhook(opts: {
+  provider: string;
+  rawBody: string;
+  headers: Record<string, string>;
+  webhookSecret: string;
+}): Promise<NormalizedWebhookEvent> {
+  const { provider, rawBody, headers, webhookSecret } = opts;
   const adapter = getAdapter(provider);
 
   if (!adapter.capabilities.supportsWebhookVerification) {
@@ -50,10 +53,11 @@ export async function verifyWebhook(
   return adapter.verifyAndNormalizeWebhook(rawBody, headers, webhookSecret);
 }
 
-export async function listTemplates(
-  provider: string,
-  opts: { apiKey: string },
-): Promise<NormalizedTemplate[]> {
+export async function listTemplates(opts: {
+  provider: string;
+  apiKey: string;
+}): Promise<NormalizedTemplate[]> {
+  const { provider, apiKey } = opts;
   const adapter = getAdapter(provider);
 
   if (!adapter.capabilities.supportsListTemplates) {
@@ -68,14 +72,15 @@ export async function listTemplates(
     );
   }
 
-  return adapter.listTemplates(opts);
+  return adapter.listTemplates({ apiKey });
 }
 
-export async function createApiKey(
-  provider: string,
-  name: string,
-  permission: "full_access" | "sending_access",
-): Promise<{ id: string; secret: string }> {
+export async function createApiKey(opts: {
+  provider: string;
+  name: string;
+  permission: "full_access" | "sending_access";
+}): Promise<{ id: string; secret: string }> {
+  const { provider, name, permission } = opts;
   const adapter = getAdapter(provider);
 
   if (!adapter.capabilities.supportsApiKeyManagement) {
@@ -93,11 +98,12 @@ export async function createApiKey(
   return adapter.createApiKey(name, permission);
 }
 
-export async function deleteApiKey(
-  provider: string,
-  keyId: string,
-  opts: { apiKey: string },
-): Promise<void> {
+export async function deleteApiKey(opts: {
+  provider: string;
+  keyId: string;
+  apiKey: string;
+}): Promise<void> {
+  const { provider, keyId, apiKey } = opts;
   const adapter = getAdapter(provider);
 
   if (!adapter.capabilities.supportsApiKeyManagement) {
@@ -112,5 +118,5 @@ export async function deleteApiKey(
     );
   }
 
-  return adapter.deleteApiKey(keyId, { apiKey: opts.apiKey });
+  return adapter.deleteApiKey(keyId, { apiKey });
 }

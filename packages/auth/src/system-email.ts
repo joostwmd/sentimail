@@ -33,15 +33,15 @@ export async function sendSystemEmail(params: {
     return false;
   }
 
-  await sendEmail(
-    SYSTEM_PROVIDER,
-    {
+  await sendEmail({
+    provider: SYSTEM_PROVIDER,
+    payload: {
       from,
       to: [params.to],
       subject: params.subject,
       html: params.html,
     },
-    { apiKey },
-  );
+    apiKey,
+  });
   return true;
 }
