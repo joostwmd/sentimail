@@ -16,7 +16,7 @@
     "@sentimail/env": "workspace:*",
     "@sentimail/permissions": "workspace:*",
     "better-auth": "catalog:",
-    "drizzle-orm": "^0.45.1",
+    "drizzle-orm": "catalog:",
     "dotenv": "catalog:",
     "zod": "catalog:"
   },
