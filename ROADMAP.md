@@ -12,39 +12,69 @@ Queue: BullMQ + Redis
 Email: Resend (via adapter layer — provider-agnostic from day one)
 Secrets: HashiCorp Vault
 Monorepo: Turborepo + pnpm workspaces
-Current Phase: Phase 4.8 — Package scaffold & local dev (next: adapter handling discussion)
+Current Phase: Phase 5 — Gateway + Client SDK (next: implement gateway endpoints and client send())
 Last Updated: March 2026
 
 Monorepo Structure
 apps/
   web/        → React dashboard (Vite + Shadcn + Tailwind)
-  api/        → Hono + tRPC (auth, templates, settings, webhooks)
-  gateway/    → Hono standalone (email ingestion, validation, enqueue)
-  worker/     → BullMQ worker (dequeues + sends via email-core)
+  server/     → Hono + tRPC (auth, templates, settings, system emails)
+  gateway/    → Hono standalone (email sending proxy, webhooks, fraud detection)
+  worker/     → BullMQ worker (dequeues + sends via @sentimail/providers)
 
 packages/
   shared-types/       → All shared interfaces and types
-  email-core/         → Provider registry + dispatch layer
-  providers/
-    resend/           → ResendAdapter (only concrete implementation)
+  providers/          → @sentimail/providers: unified routing layer + adapter sub-packages
+    resend/           → @sentimail/providers-resend: Resend adapter implementation
   db/                 → Drizzle schema + migrations
   queue/              → BullMQ queue definition
   vault/              → SecretStore interface + Vault HTTP client
-  sentimail-client/   → Provider-agnostic client SDK (@sentimail/client)
+  sentimail-client/   → @sentimail/client: npm package for external business apps
   typescript-config/  → Shared tsconfig base
+
+Architecture: Client → Gateway → Providers
+Sentimail is self-hosted via Docker. External business applications install `@sentimail/client` from npm and send emails through the gateway. The gateway routes requests to the correct email provider via `@sentimail/providers`.
+
+```
+User's Business App                    Sentimail (Docker)
+─────────────────                      ──────────────────
+@sentimail/client     ── HTTP ──►      apps/gateway
+  .send(payload)                         POST /send-mail/:provider
+                                         POST /webhook/:provider
+                                         @sentimail/providers → adapter → Provider API
+
+                                       apps/server
+                                         Template management (tRPC)
+                                         Auth + org management
+                                         System emails (direct via @sentimail/providers)
+```
+
 Core Architectural Invariant
-apps/gateway and apps/worker never import from packages/providers/resend directly. They only ever call email-core, which dispatches to the single adapter registered at startup.
+Apps use `@sentimail/providers` for all provider operations. Individual adapter sub-packages (e.g. `@sentimail/providers-resend`) are never imported directly in apps — only `@sentimail/providers` is, which routes by provider name string.
 
-Deployment Model: Single Adapter
-Self-hosted via Docker. One provider per deployment (e.g. Resend OR Sendgrid). At startup, the chosen adapter is registered; only that adapter is available at runtime.
+Provider Routing Model
+The `@sentimail/providers` package contains a static adapter map (`{ resend: resendAdapter }`). All dispatch functions take a `provider: string` as their first argument and route to the correct adapter. No runtime registration step is needed — adapters are resolved at import time.
 
-This is the rule that makes the adapter layer real. Violations must be caught in code review. Note: We plan to revisit adapter registration — see "Open design — Adapter handling" in Phase 4.8. The goal is to avoid requiring registerAdapter() in the gateway process.
+Adding a new provider:
+1. Create `packages/providers/{name}/` with a new ProviderAdapter implementation
+2. Add one import + one map entry in `packages/providers/src/router.ts`
+3. Zero changes to gateway, server, client SDK, or other adapters
+
+Ownership Split
+| Concern | Owner | Notes |
+|---------|-------|-------|
+| Sending emails (from external apps) | apps/gateway | Receives from @sentimail/client, dispatches via @sentimail/providers |
+| Webhook ingestion | apps/gateway | Per-provider endpoints (`/webhook/:provider`) |
+| Key rotation + fraud detection | apps/gateway | Owns provider keys, triggers rotation on fraud |
+| Template sync/list | apps/server | Dashboard concern, org-scoped |
+| Auth + org management | apps/server | Better Auth, invite-only signup |
+| System emails (auth verification etc.) | apps/server | Direct via @sentimail/providers, not through gateway |
 
 Agent Instructions
 When working on this project, Cursor Agent must:
 
 Check current phase first — only implement deliverables for the active phase. Do not build ahead.
-Never import provider packages directly in apps/ — always go through email-core.
+Use @sentimail/providers for all email operations — never import adapter sub-packages directly in apps.
 Never store raw secrets in the database — secrets live in Vault. DB stores only the vault_ref path string.
 Use Context7 before implementing any task involving: drizzle-orm, better-auth, bullmq, resend, hono, @trpc/server, vitest, svix.
 Plan before coding — produce a numbered implementation plan per ticket, wait for approval before writing code.
@@ -58,27 +88,28 @@ Table
 Tier	Rule
 ✅ Always	Follow naming conventions, run tests, use shared types, stay in listed files
 ⚠️ Ask first	Add new dependencies, change DB schema, add env vars, create unlisted files
-🚫 Never	Import provider packages in gateway/worker, store secrets in DB, skip migrations, edit CI config
+🚫 Never	Import adapter sub-packages directly in apps, store secrets in DB, skip migrations, edit CI config
 Phase Overview
 Table
 
 
-Phase	Name	What Gets Built
-0	Shared Types	All TypeScript interfaces every package depends on
-1	Provider Registry	email-core registry + dispatch service
-2	Resend Adapter	First concrete ProviderAdapter implementation
-3	Turborepo Scaffold	Monorepo structure, apps, tooling, Docker base
-4	Auth & Organisations	Better Auth + org plugin + domain restriction
-4.8	Package scaffold	TypeScript npm package + local dev flows (sentimail-client)
-5	Webhook Listener	Ingest + verify + normalise + store provider events
-6	Template Management	Sync, store, and activate provider templates
-7	Gateway + Client SDK	POST /emails proxy + @sentimail/client package
-8	Monitoring Analysis	Cross-reference analysis, verdicts, email audit UI
-9	Fraud Response	Auto-revoke, alert emails, fraud config UI
-10	BullMQ Queue	Async job queue, worker process, job status endpoint
-11	Vault Integration	Secret storage, key rotation automation
-12	Docker & Smoke Test	Full compose stack + end-to-end smoke test
-Phase 0 — Shared Types & Provider Contract
+Phase	Name	Status	What Gets Built
+0	Shared Types	Done	All TypeScript interfaces every package depends on
+1	Provider Registry	Done (superseded by 4.9)	Original email-core registry + dispatch service
+2	Resend Adapter	Done	First concrete ProviderAdapter implementation
+3	Turborepo Scaffold	Done	Monorepo structure, apps, tooling, Docker base
+4	Auth & Organisations	Done	Better Auth + org plugin + invite-only signup
+4.8	Package scaffold	Done	@sentimail/client scaffold + local dev flows
+4.9	Provider Routing	Done	Unified @sentimail/providers package (replaces email-core)
+5	Gateway + Client SDK	Active	POST /send-mail/:provider + @sentimail/client send()
+6	Webhook Listener	—	Per-provider webhook endpoints on gateway
+7	Template Management	—	Sync, store, and activate provider templates (server)
+8	Monitoring Analysis	—	Cross-reference analysis, verdicts, email audit UI
+9	Fraud Response	—	Auto-revoke, alert emails, fraud config UI
+10	BullMQ Queue	—	Async job queue, worker process, job status endpoint
+11	Vault Integration	—	Secret storage, key rotation automation
+12	Docker & Smoke Test	—	Full compose stack + end-to-end smoke test
+Phase 0 — Shared Types & Provider Contract ✅
 No UI. No DB. Pure TypeScript. Do it first, touch it rarely.
 
 0.1 — Create packages/shared-types: init package, tsconfig.json, no runtime deps, export barrel from index.ts
@@ -204,24 +235,10 @@ interface EmailJobData {
 
 These are thrown by adapters and caught by the gateway for mapping to HTTP response codes.
 
-Phase 1 — Provider Registry & Core Service
-The only layer that knows about adapters. Everything else calls this. Single adapter per deployment — chosen at startup, only that adapter available at runtime.
+Phase 1 — Provider Registry & Core Service ✅ (superseded by Phase 4.9)
+Original design: single adapter registered at runtime via `registerAdapter()`. This was replaced by the static adapter map in `@sentimail/providers` (Phase 4.9). The dispatch functions (sendEmail, verifyWebhook, listTemplates, createApiKey, deleteApiKey) with capability checking were preserved in the new package.
 
-1.1 — Create packages/email-core: init, depends on shared-types only, no provider SDKs
-
-1.2 — Create registry (src/registry.ts): registerAdapter(), getAdapter(). Single adapter storage — no listAdapters.
-
-1.3 — Implement emailCore.sendEmail(orgId, payload, { apiKey }): capability check → getAdapter() → dispatch → return SendResult
-
-1.4 — Implement emailCore.verifyAndNormalizeWebhook(rawBody, headers, webhookSecret): getAdapter() → delegate → return NormalizedWebhookEvent
-
-1.5 — Implement emailCore.listTemplates(opts: { apiKey }): capability check → getAdapter() → delegate → return NormalizedTemplate[]
-
-1.6 — Implement emailCore.createApiKey() and emailCore.deleteApiKey(): capability check → getAdapter() → delegate
-
-1.7 — Export public surface from index.ts: registerAdapter, emailCore, type re-exports only. Nothing internal (registry, getAdapter) is exported.
-
-Phase 2 — Resend Adapter
+Phase 2 — Resend Adapter ✅
 All Resend SDK calls live here and nowhere else.
 
 2.1 — Create packages/providers/resend: init, install resend SDK, depends on shared-types only
@@ -242,16 +259,16 @@ All Resend SDK calls live here and nowhere else.
 
 2.9 — Contract tests using msw: happy path sends, 401/429/5xx, webhook valid/invalid signature, template pagination, key create/delete. No real Resend account needed.
 
-Phase 3 — Turborepo Scaffold
+Phase 3 — Turborepo Scaffold ✅
 3.1 — Init Turborepo: pnpm-workspace.yaml, turbo.json with build/dev/lint/test pipelines
 
 3.2 — apps/web: Vite + React + TypeScript + Shadcn UI + Tailwind
 
-3.3 — apps/api: Hono + tRPC. Register resendAdapter at startup. Mount Better Auth handler.
+3.3 — apps/server: Hono + tRPC. Mount Better Auth handler. System emails via @sentimail/providers.
 
-3.4 — apps/gateway: Hono standalone. Depends on email-core only. Never imports providers/resend.
+3.4 — apps/gateway: Hono standalone. Depends on @sentimail/providers. Routes email requests to correct adapter by provider name.
 
-3.5 — apps/worker: standalone Node process. Depends on email-core and queue only.
+3.5 — apps/worker: standalone Node process. Depends on @sentimail/providers and queue only.
 
 3.6 — packages/typescript-config: shared tsconfig.base.json. All apps extend it.
 
@@ -261,8 +278,8 @@ Phase 3 — Turborepo Scaffold
 
 3.9 — Hookdeck dev tooling: dev:webhook script, document tunnel URL in README.md
 
-Phase 4 — Auth & Organisations
-4.1 — Install better-auth in apps/api. Email + password provider. Mount on Hono: app.on(['GET','POST'], '/api/auth/**', ...)
+Phase 4 — Auth & Organisations ✅
+4.1 — Install better-auth in apps/server. Email + password provider. Mount on Hono: app.on(['GET','POST'], '/api/auth/**', ...)
 
 4.2 — Run npx better-auth generate → emit Drizzle schema → add to packages/db/schema → migrate
 
@@ -276,7 +293,7 @@ Phase 4 — Auth & Organisations
 
 4.7 — Auth client in apps/web: src/lib/auth-client.ts, sign-in/sign-up pages, auth guard on all routes
 
-Phase 4.8 — Package scaffold & local development
+Phase 4.8 — Package scaffold & local development ✅
 Create packages/sentimail-client (or equivalent publishable package) with TypeScript npm support and local development flows. Enables shipping @sentimail/client as a standalone package consumers can install.
 
 4.8.1 — Create packages/sentimail-client: init package, tsconfig extending workspace config, package.json with name, version, main/module/types exports, publishConfig if targeting npm
@@ -287,45 +304,65 @@ Create packages/sentimail-client (or equivalent publishable package) with TypeSc
 
 4.8.4 — Verify: pnpm build succeeds, package can be consumed via workspace:* from apps/gateway or apps/web
 
-Open design — Adapter handling (to be discussed)
-Goal: Remove the requirement to call registerAdapter(adapter) in the gateway (or server) process. The gateway should not need to bootstrap the adapter explicitly. Options to explore: config-driven adapter selection, dynamic loading, shared package that registers at import, or env-based provider resolution. Current model: single adapter, registered at startup by the app. No implementation until design is agreed.
+Phase 4.9 — Unified Provider Routing ✅
+Replace runtime `registerAdapter()` pattern with static adapter map in `@sentimail/providers`. See SENTIMAIL-042 (ADR) for full rationale.
 
-Phase 5 — Webhook Listener
-5.1 — POST /webhooks/:provider in apps/api. Read raw body as text — never parse before verification.
+4.9.1 — Create `packages/providers/package.json` as `@sentimail/providers` at the providers root, coexisting with adapter sub-packages (e.g. `resend/`)
 
-5.2 — Look up webhookSecret from provider_configs by provider. Call emailCore.verifyAndNormalizeWebhook(). Return 400 if provider not registered.
+4.9.2 — Create `router.ts`: static adapter map (`{ resend: resendAdapter }`), `getAdapter(provider)`, `getSupportedProviders()`
 
-5.3 — Add webhook_events table: id, org_id, provider, event_type, provider_event_id, normalized_payload (jsonb), analysis_result (jsonb), raw_payload (jsonb), raw_headers (jsonb), received_at
+4.9.3 — Create `dispatch.ts`: thin capability-checked dispatch functions — `sendEmail(provider, payload, opts)`, `verifyWebhook(provider, ...)`, `listTemplates(provider, ...)`, `createApiKey(provider, ...)`, `deleteApiKey(provider, ...)`
 
-5.4 — Insert NormalizedWebhookEvent into webhook_events after verification. Never store Resend-specific shape in normalized_payload.
+4.9.4 — Create `index.ts` barrel: export dispatch functions, router, type re-exports, error classes
 
-5.5 — Test with Hookdeck: register tunnel URL in Resend dashboard, send test email, verify row appears with correct normalized shape.
+4.9.5 — Update consumers: `packages/auth/system-email` → import from `@sentimail/providers`; `apps/server` → remove `registerAdapter()` call; `apps/gateway` → depend on `@sentimail/providers`
 
-Phase 6 — Template Management
-6.1 — Add templates table: id, org_id, provider (text), provider_template_id, name, alias, is_active, created_at, updated_at
+4.9.6 — Delete `packages/email-core/` entirely
 
-6.2 — tRPC templates.sync: look up active provider_configs, call emailCore.listTemplates(), upsert into templates scoped to (org_id, provider, provider_template_id)
+4.9.7 — Verify: `pnpm build` passes, `pnpm test` passes (17 new tests in @sentimail/providers)
 
-6.3 — tRPC templates.list (filterable by provider) and templates.setActive
+Phase 5 — Gateway + Client SDK
+The gateway is the core email infrastructure endpoint. External business apps use `@sentimail/client` to send emails through it. This phase makes the gateway functional and the client package usable.
 
-6.4 — /templates UI: table with name, alias, provider badge, active toggle, last synced. Sync button label comes from config, not hardcoded.
+5.1 — `@sentimail/client`: flesh out SentimailClient class. Constructor accepts `{ gatewayUrl: string, secret: string, provider: string }`. Stores config, constructs per-provider URLs.
 
-Phase 7 — Gateway Proxy + Client SDK
-7.1 — packages/sentimail-client: SentimailClient class, constructor { gatewayUrl, gatewayApiKey }, sends EmailPayload shape
+5.2 — `SentimailClient.send(payload: EmailPayload)`: POST to `{gatewayUrl}/send-mail/{provider}` with payload in body, secret in header. Returns `SendResult`. Throws typed errors on failure.
 
-7.2 — SentimailClient.send(): POST /emails, returns { jobId } or { messageId }, throws typed errors
+5.3 — Gateway auth middleware: validate shared secret from request header against `GATEWAY_SECRET` env var. Return 401 on mismatch.
 
-7.3 — POST /emails in apps/gateway: validate auth, look up provider_configs, fetch key from Vault, call emailCore.sendEmail()
+5.4 — `POST /send-mail/:provider` in apps/gateway: extract provider from URL param, parse payload from body, look up API key (from env initially, Vault later), call `sendEmail(provider, payload, { apiKey })` via `@sentimail/providers`. Return SendResult as JSON.
 
-7.4 — Error mapping: ProviderAuthError → 401, ProviderRateLimitError → 429, CapabilityNotSupported → 422, ProviderServerError → 502. No provider-specific language in responses.
+5.5 — Error mapping middleware: ProviderAuthError → 401, ProviderRateLimitError → 429, CapabilityNotSupported → 422, ProviderServerError → 502. No provider-specific language in responses.
 
-7.5 — Gateway auth middleware: validate x-gateway-key header against GATEWAY_SECRET
+5.6 — Add sent_emails table: id, org_id, provider, provider_message_id, from, to (text), subject, template_id, sent_via_gateway (bool), raw_provider_response (jsonb), sent_at. Include `is_system: boolean` for emails sent from SYSTEM_FROM_EMAIL.
 
-7.6 — Add sent_emails table: id, org_id, provider, provider_message_id, from, to (text), subject, template_id, sent_via_gateway (bool), raw_provider_response (jsonb), sent_at. Include `is_system: boolean` for emails sent from SYSTEM_FROM_EMAIL or with x-sentimail-system metadata.
+5.7 — Log every successful gateway send to sent_emails
 
-7.7 — Log every successful send to sent_emails
+5.8 — Dev script: scripts/send-via-gateway.ts using SentimailClient — verify full round-trip locally
 
-7.8 — Dev script: scripts/send-via-gateway.ts using SentimailClient
+Phase 6 — Webhook Listener
+Per-provider webhook endpoints on the gateway. Receives delivery notifications from providers, verifies signatures, normalizes events, stores for analysis.
+
+6.1 — `POST /webhook/:provider` in apps/gateway. Read raw body as text — never parse before verification. Extract provider from URL param.
+
+6.2 — Look up webhookSecret from provider_configs (or env) by provider. Call `verifyWebhook(provider, rawBody, headers, webhookSecret)` via `@sentimail/providers`. Return 400 on invalid signature.
+
+6.3 — Add webhook_events table: id, org_id, provider, event_type, provider_event_id, normalized_payload (jsonb), analysis_result (jsonb), raw_payload (jsonb), raw_headers (jsonb), received_at
+
+6.4 — Insert NormalizedWebhookEvent into webhook_events after verification. Never store provider-specific shape in normalized_payload.
+
+6.5 — Test with Hookdeck: register tunnel URL in Resend dashboard, send test email, verify row appears with correct normalized shape.
+
+Phase 7 — Template Management
+Templates are a server/dashboard concern. The server syncs templates from the provider and exposes them via tRPC for the dashboard UI.
+
+7.1 — Add templates table: id, org_id, provider (text), provider_template_id, name, alias, is_active, created_at, updated_at
+
+7.2 — tRPC templates.sync: look up active provider_configs, call `listTemplates(provider, { apiKey })` via `@sentimail/providers`, upsert into templates scoped to (org_id, provider, provider_template_id)
+
+7.3 — tRPC templates.list (filterable by provider) and templates.setActive
+
+7.4 — /templates UI: table with name, alias, provider badge, active toggle, last synced. Sync button label comes from config, not hardcoded.
 
 Phase 8 — Monitoring Analysis
 8.1 — Add allowed_link_domains table. tRPC: allowedDomains.list/add/remove
@@ -349,9 +386,9 @@ Phase 9 — Fraud Response Config
 
 9.3 — Fraud response service (triggered on verdict: 'fraudulent'):
 
-Alert email → emailCore.sendEmail() to alert_emails
+Alert email → `sendEmail(provider, ...)` via `@sentimail/providers` to alert_emails
 If warn_recipient → send warning via warning_template_id
-If auto_revoke_key → emailCore.deleteApiKey() → secretStore.delete() → mark revoked in DB
+If auto_revoke_key → `deleteApiKey(provider, ...)` via `@sentimail/providers` → secretStore.delete() → mark revoked in DB
 9.4 — /settings/fraud UI: alert emails, warn recipient toggle, warning template select, auto-revoke toggle
 
 9.5 — /settings/api-keys UI: list with provider badge + status, create (→ Vault → DB), revoke button
@@ -361,9 +398,9 @@ Phase 10 — BullMQ Queue
 
 10.2 — packages/queue: install bullmq, export emailQueue, import EmailJobData from shared-types
 
-10.3 — Gateway: replace direct emailCore.sendEmail() with emailQueue.add('send-email', jobData). Return { status: 'queued', jobId }.
+10.3 — Gateway: replace direct `sendEmail()` call with emailQueue.add('send-email', jobData). Return { status: 'queued', jobId }.
 
-10.4 — apps/worker: pull from emailQueue, call emailCore.sendEmail(), on success update sent_emails, on failure rethrow
+10.4 — apps/worker: pull from emailQueue, call `sendEmail(provider, payload, { apiKey })` via `@sentimail/providers`, on success update sent_emails, on failure rethrow
 
 10.5 — GET /emails/job/:jobId/status: returns { status: 'queued' | 'completed' | 'failed', result?, error? }
 
@@ -387,15 +424,14 @@ interface SecretStore {
 11.4 — Auto-rotation flow on fraud + auto_revoke_key: delete old key at provider + Vault → create new key at provider → write to Vault → update DB → resume queue
 
 Phase 12 — Docker & Smoke Test
-12.1 — Full docker-compose.yml: postgres, redis, vault, api, gateway, worker, web. All env vars wired.
+12.1 — Full docker-compose.yml: postgres, redis, vault, server, gateway, worker, web. All env vars wired.
 
 12.2 — scripts/smoke-test.ts:
 
 Sign up user
-Send email via SentimailClient
-Assert job queued
-Assert worker processes it
-Replay Resend webhook via Hookdeck
+Send email via SentimailClient → gateway → provider
+Assert sent_emails row created
+Replay provider webhook via Hookdeck
 Assert webhook_events row with correct normalized shape
 Assert analysis_result populated
 12.3 — CONTRIBUTING.md: checklist for adding a second provider:
@@ -403,15 +439,15 @@ Assert analysis_result populated
 Create packages/providers/{name}
 Implement ProviderAdapter interface
 Write contract tests
-Register adapter per current model (see "Open design — Adapter handling" — may change)
+Add one import + one map entry in packages/providers/src/router.ts
 Add one provider_configs row for the org
-Zero changes to gateway, worker, webhook listener, or client SDK
+Zero changes to gateway, server, client SDK, or other adapters
 Quality Gates
 Before moving from one phase to the next:
 
 pnpm build passes across all packages
 pnpm test passes with no failures
 No TypeScript errors
-Core architectural invariant not violated (no direct provider imports in apps/)
+Core architectural invariant not violated (no direct adapter sub-package imports in apps/)
 DB migrations run cleanly on a fresh schema
 New env vars documented in .env.example
