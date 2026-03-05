@@ -27,6 +27,7 @@ export interface TemplateRow {
   name: string;
   alias: string | null;
   isActive: boolean;
+  variables?: Array<{ key: string; type: string; fallbackValue?: string | number | null }> | null;
   createdAt: Date;
   updatedAt: Date;
   syncedAt: Date | null;

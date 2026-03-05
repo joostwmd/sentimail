@@ -5,4 +5,5 @@ export interface ProviderCapabilities {
   supportsWebhookVerification: boolean
   supportsApiKeyManagement: boolean
   supportsListTemplates: boolean
+  supportsGetTemplate: boolean
 }

@@ -3,7 +3,10 @@ import { organization } from "@sentimail/db/schema/auth";
 import { providerConfig } from "@sentimail/db/schema/provider-configs";
 import { templates } from "@sentimail/db/schema/templates";
 import { env } from "@sentimail/env/server";
-import { listTemplates } from "@sentimail/providers";
+import {
+  getTemplate,
+  listTemplates,
+} from "@sentimail/providers";
 import {
   CapabilityNotSupported,
   ProviderAuthError,
@@ -96,6 +99,7 @@ export const templatesRouter = router({
           name: templates.name,
           alias: templates.alias,
           isActive: templates.isActive,
+          variables: templates.variables,
           createdAt: templates.createdAt,
           updatedAt: templates.updatedAt,
           syncedAt: templates.syncedAt,
@@ -191,12 +195,7 @@ export const templatesRouter = router({
             provider: config.provider,
             apiKey,
           });
-
-          console.log("fetchedTemplates", fetchedTemplates);
         } catch (err) {
-          console.log("err", err);
-
-
           if (err instanceof CapabilityNotSupported) {
             throw new TRPCError({
               code: "BAD_REQUEST",
@@ -221,8 +220,26 @@ export const templatesRouter = router({
           throw err;
         }
 
+        const apiKey = resolveApiKey(config.provider, {
+          apiKeyRef: config.apiKeyRef,
+        });
         const now = new Date();
+
         for (const tpl of fetchedTemplates) {
+          let detail: { name: string; alias?: string; variables?: unknown } = tpl;
+          try {
+            const full = await getTemplate({
+              provider: config.provider,
+              templateId: tpl.providerTemplateId,
+              apiKey,
+            });
+            detail = full;
+          } catch {
+            // Provider may not support getTemplate; use list data
+          }
+
+          const variablesJson = JSON.stringify(detail.variables) as unknown as { key: string; type: string; fallbackValue?: string | number | null }[];
+
           try {
             await db
               .insert(templates)
@@ -230,8 +247,9 @@ export const templatesRouter = router({
                 orgId,
                 provider: config.provider,
                 providerTemplateId: tpl.providerTemplateId,
-                name: tpl.name,
-                alias: tpl.alias ?? null,
+                name: detail.name,
+                alias: detail.alias ?? null,
+                variables: variablesJson,
                 syncedAt: now,
               })
               .onConflictDoUpdate({
@@ -241,8 +259,9 @@ export const templatesRouter = router({
                   templates.providerTemplateId,
                 ],
                 set: {
-                  name: tpl.name,
-                  alias: tpl.alias ?? null,
+                  name: detail.name,
+                  alias: detail.alias ?? null,
+                  variables: variablesJson,
                   syncedAt: now,
                   updatedAt: now,
                 },

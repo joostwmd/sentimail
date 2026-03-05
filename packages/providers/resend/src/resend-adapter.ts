@@ -8,9 +8,11 @@ import {
 import type {
   EmailPayload,
   NormalizedTemplate,
+  NormalizedTemplateDetail,
   NormalizedWebhookEvent,
   ProviderAdapter,
   SendResult,
+  TemplateVariable,
 } from "@sentimail/shared-types";
 import { Resend } from "resend";
 import type { CreateEmailOptions } from "resend";
@@ -81,9 +83,6 @@ export const resendAdapter = {
     while (true) {
       const { data, error } = await resend.templates.list({ limit, after });
 
-      console.log("data", data);
-      console.log("error", error);
-
       if (error) {
         const err = error as { statusCode?: number; message?: string };
         const statusCode = err.statusCode ?? 0;
@@ -138,6 +137,66 @@ export const resendAdapter = {
     }
 
     return allTemplates;
+  },
+
+  async getTemplate(
+    id: string,
+    opts: { apiKey: string }
+  ): Promise<NormalizedTemplateDetail> {
+    const resend = new Resend(opts.apiKey);
+    const { data, error } = await resend.templates.get(id);
+
+    if (error) {
+      const err = error as { statusCode?: number; message?: string };
+      const statusCode = err.statusCode ?? 0;
+      const message = err.message ?? "Unknown Resend error";
+
+      if (statusCode === 401) {
+        throw new ProviderAuthError(message);
+      }
+      if (statusCode === 429) {
+        throw new ProviderRateLimitError(message);
+      }
+      if (statusCode >= 500) {
+        throw new ProviderServerError(message);
+      }
+
+      throw new Error(message);
+    }
+
+    const t = data as {
+      id?: string;
+      name?: string;
+      alias?: string | null;
+      created_at?: string;
+      subject?: string | null;
+      from?: string | null;
+      variables?: Array<{
+        key?: string;
+        type?: string;
+        fallback_value?: string | number | null;
+      }>;
+    } | null;
+
+    if (!t?.id || !t?.name || !t?.created_at) {
+      throw new Error("Resend returned invalid template data");
+    }
+
+    const variables: TemplateVariable[] = (t.variables ?? []).map((v) => ({
+      key: String(v.key ?? ""),
+      type: (v.type === "number" ? "number" : "string") as "string" | "number",
+      ...(v.fallback_value != null && { fallbackValue: v.fallback_value }),
+    }));
+
+    return {
+      providerTemplateId: t.id,
+      name: String(t.name),
+      ...(t.alias != null && { alias: String(t.alias) }),
+      createdAt: t.created_at,
+      ...(t.subject != null && { subject: t.subject }),
+      ...(t.from != null && { from: t.from }),
+      variables,
+    };
   },
 
   async createApiKey(

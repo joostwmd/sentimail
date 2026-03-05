@@ -5,6 +5,7 @@ export {
   sendEmail,
   verifyWebhook,
   listTemplates,
+  getTemplate,
   createApiKey,
   deleteApiKey,
 } from "./dispatch.js";
@@ -13,6 +14,7 @@ export type {
   EmailPayload,
   NormalizedWebhookEvent,
   NormalizedTemplate,
+  NormalizedTemplateDetail,
   ProviderAdapter,
   ProviderCapabilities,
   SendResult,

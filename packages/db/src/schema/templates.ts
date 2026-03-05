@@ -2,6 +2,7 @@ import { relations } from "drizzle-orm";
 import {
   boolean,
   index,
+  jsonb,
   pgTable,
   text,
   timestamp,
@@ -23,6 +24,9 @@ export const templates = pgTable(
     name: text("name").notNull(),
     alias: text("alias"),
     isActive: boolean("is_active").default(true).notNull(),
+    variables: jsonb("variables").$type<
+      Array<{ key: string; type: string; fallbackValue?: string | number | null }>
+    >(),
     createdAt: timestamp("created_at").defaultNow().notNull(),
     updatedAt: timestamp("updated_at")
       .defaultNow()

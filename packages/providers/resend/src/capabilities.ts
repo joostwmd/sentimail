@@ -7,4 +7,5 @@ export const resendCapabilities: ProviderCapabilities = {
   supportsWebhookVerification: true,
   supportsApiKeyManagement: true,
   supportsListTemplates: true,
+  supportsGetTemplate: true,
 };

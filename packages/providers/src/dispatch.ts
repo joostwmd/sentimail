@@ -1,6 +1,7 @@
 import {
   type EmailPayload,
   type NormalizedTemplate,
+  type NormalizedTemplateDetail,
   type NormalizedWebhookEvent,
   type SendResult,
   type SupportedProvider,
@@ -73,6 +74,29 @@ export async function listTemplates(opts: {
   }
 
   return adapter.listTemplates({ apiKey });
+}
+
+export async function getTemplate(opts: {
+  provider: string;
+  templateId: string;
+  apiKey: string;
+}): Promise<NormalizedTemplateDetail> {
+  const { provider, templateId, apiKey } = opts;
+  const adapter = getAdapter(provider);
+
+  if (!adapter.capabilities.supportsGetTemplate) {
+    throw new CapabilityNotSupported(
+      "Provider does not support getting template details",
+    );
+  }
+
+  if (adapter.getTemplate == null) {
+    throw new CapabilityNotSupported(
+      "Provider does not implement getTemplate",
+    );
+  }
+
+  return adapter.getTemplate(templateId, { apiKey });
 }
 
 export async function createApiKey(opts: {
