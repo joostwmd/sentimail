@@ -1,5 +1,6 @@
 import { db } from "@sentimail/db";
 import { organization } from "@sentimail/db/schema/auth";
+import { webhookEvents } from "@sentimail/db/schema/webhook-events";
 import { env } from "@sentimail/env/gateway";
 import {
   CapabilityNotSupported,
@@ -7,6 +8,14 @@ import {
   WebhookVerificationError,
 } from "@sentimail/providers";
 import type { Context } from "hono";
+
+function parseRawPayload(rawBody: string): Record<string, unknown> {
+  try {
+    return JSON.parse(rawBody) as Record<string, unknown>;
+  } catch {
+    return { _raw: rawBody };
+  }
+}
 
 export async function webhookHandler(c: Context) {
   const provider = c.req.param("provider");
@@ -36,12 +45,34 @@ export async function webhookHandler(c: Context) {
   }
 
   try {
-    await verifyWebhook({
+    const event = await verifyWebhook({
       provider,
       rawBody,
       headers: headersRecord,
       webhookSecret,
     });
+
+    try {
+      const rawPayload = parseRawPayload(rawBody);
+      const rawHeaders = Object.fromEntries(c.req.raw.headers.entries());
+      const orgId = orgs[0]!.id;
+
+      await db.insert(webhookEvents).values({
+        orgId,
+        provider: event.provider,
+        eventType: event.type,
+        providerEventId: event.providerEventId ?? null,
+        normalizedPayload: event.payload,
+        analysisResult: null,
+        rawPayload,
+        rawHeaders,
+        receivedAt: new Date(),
+      });
+    } catch (err) {
+      console.error("Failed to persist webhook event:", err);
+      // Do not fail webhook response per SENTIMAIL-052
+    }
+
     return c.json({ ok: true }, 200);
   } catch (err) {
     if (err instanceof WebhookVerificationError) {
