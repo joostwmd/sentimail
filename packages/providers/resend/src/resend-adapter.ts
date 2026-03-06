@@ -6,13 +6,22 @@ import {
   WebhookVerificationError,
 } from "@sentimail/shared-types";
 import type {
+  EmailBouncedEvent,
+  EmailClickedEvent,
+  EmailComplainedEvent,
+  EmailDelayedEvent,
+  EmailDeliveredEvent,
+  EmailFailedEvent,
+  EmailOpenedEvent,
   EmailPayload,
+  EmailSentEvent,
   NormalizedTemplate,
   NormalizedTemplateDetail,
   NormalizedWebhookEvent,
   ProviderAdapter,
   SendResult,
   TemplateVariable,
+  UnknownNormalizedEvent,
 } from "@sentimail/shared-types";
 import { Resend } from "resend";
 import type { CreateEmailOptions } from "resend";
@@ -275,6 +284,7 @@ export const resendAdapter = {
   },
 } satisfies ProviderAdapter;
 
+/** Resend webhook payload structure per https://resend.com/docs/webhooks */
 interface ResendWebhookPayload {
   type: string;
   created_at: string;
@@ -285,36 +295,226 @@ interface ResendWebhookPayload {
     subject?: string;
     template_id?: string;
     tags?: Record<string, string>;
-    click?: { link?: string };
+    click?: {
+      link?: string;
+      ipAddress?: string;
+      userAgent?: string;
+      timestamp?: string;
+    };
+    bounce?: {
+      type?: string;
+      subType?: string;
+      message?: string;
+      diagnosticCodes?: string[];
+      diagnostic_codes?: string[];
+    };
+    failed?: {
+      reason?: string;
+    };
   };
+}
+
+/**
+ * Normalizes Resend webhook payloads into discriminated union event types.
+ * Uses event-specific methods for type-safe extraction of click, bounce, and failure data.
+ */
+class ResendEventNormalizer {
+  /**
+   * Extracts common fields shared across all normalized events.
+   */
+  private createBaseEvent(
+    payload: ResendWebhookPayload,
+    headers: Record<string, string>,
+    normalizedType: string
+  ): {
+    type: string;
+    provider: string;
+    providerEventId: string;
+    timestamp: string;
+    payload: {
+      emailId?: string;
+      templateId?: string;
+      from?: string;
+      to?: string[];
+      subject?: string;
+      metadata?: Record<string, string>;
+    };
+    raw: ResendWebhookPayload;
+  } {
+    const data = payload.data ?? {};
+    const providerEventId =
+      headers["svix-id"] ??
+      headers["svix_id"] ??
+      `${data.email_id ?? "unknown"}-${payload.type}-${payload.created_at}`;
+
+    return {
+      type: normalizedType,
+      provider: "resend",
+      providerEventId,
+      timestamp: payload.created_at,
+      payload: {
+        emailId: data.email_id,
+        templateId: data.template_id,
+        from: data.from,
+        to: data.to,
+        subject: data.subject,
+        metadata: data.tags,
+      },
+      raw: payload,
+    };
+  }
+
+  normalizeEmailSent(
+    payload: ResendWebhookPayload,
+    headers: Record<string, string>
+  ): EmailSentEvent {
+    return {
+      ...this.createBaseEvent(payload, headers, "email.sent"),
+      type: "email.sent",
+    };
+  }
+
+  normalizeEmailDelivered(
+    payload: ResendWebhookPayload,
+    headers: Record<string, string>
+  ): EmailDeliveredEvent {
+    return {
+      ...this.createBaseEvent(payload, headers, "email.delivered"),
+      type: "email.delivered",
+    };
+  }
+
+  normalizeEmailOpened(
+    payload: ResendWebhookPayload,
+    headers: Record<string, string>
+  ): EmailOpenedEvent {
+    return {
+      ...this.createBaseEvent(payload, headers, "email.opened"),
+      type: "email.opened",
+    };
+  }
+
+  normalizeEmailComplained(
+    payload: ResendWebhookPayload,
+    headers: Record<string, string>
+  ): EmailComplainedEvent {
+    return {
+      ...this.createBaseEvent(payload, headers, "email.complained"),
+      type: "email.complained",
+    };
+  }
+
+  /**
+   * Maps Resend's email.delivery_delayed to normalized email.delayed.
+   */
+  normalizeEmailDelayed(
+    payload: ResendWebhookPayload,
+    headers: Record<string, string>
+  ): EmailDelayedEvent {
+    return {
+      ...this.createBaseEvent(payload, headers, "email.delayed"),
+      type: "email.delayed",
+    };
+  }
+
+  normalizeEmailClicked(
+    payload: ResendWebhookPayload,
+    headers: Record<string, string>
+  ): EmailClickedEvent {
+    const base = this.createBaseEvent(payload, headers, "email.clicked");
+    const click = payload.data?.click ?? {};
+    const link = click.link ?? "";
+    return {
+      ...base,
+      type: "email.clicked",
+      clickData: {
+        link,
+        ...(click.ipAddress != null && { ipAddress: click.ipAddress }),
+        ...(click.userAgent != null && { userAgent: click.userAgent }),
+        ...(click.timestamp != null && { timestamp: click.timestamp }),
+      },
+    };
+  }
+
+  normalizeEmailBounced(
+    payload: ResendWebhookPayload,
+    headers: Record<string, string>
+  ): EmailBouncedEvent {
+    const base = this.createBaseEvent(payload, headers, "email.bounced");
+    const bounce = payload.data?.bounce ?? {};
+    const type = (bounce.type === "Temporary" ? "Temporary" : "Permanent") as
+      | "Permanent"
+      | "Temporary";
+    const diagnosticCodes =
+      bounce.diagnosticCodes ?? bounce.diagnostic_codes ?? undefined;
+    return {
+      ...base,
+      type: "email.bounced",
+      bounceData: {
+        type,
+        ...(bounce.subType != null && { subType: bounce.subType }),
+        ...(bounce.message != null && { message: bounce.message }),
+        ...(diagnosticCodes != null && { diagnosticCodes }),
+      },
+    };
+  }
+
+  normalizeEmailFailed(
+    payload: ResendWebhookPayload,
+    headers: Record<string, string>
+  ): EmailFailedEvent {
+    const base = this.createBaseEvent(payload, headers, "email.failed");
+    const failed = payload.data?.failed ?? {};
+    return {
+      ...base,
+      type: "email.failed",
+      failureData: {
+        ...(failed.reason != null && { reason: failed.reason }),
+      },
+    };
+  }
+
+  /**
+   * Returns UnknownNormalizedEvent for unrecognized Resend event types.
+   */
+  normalizeUnknown(
+    payload: ResendWebhookPayload,
+    headers: Record<string, string>
+  ): UnknownNormalizedEvent {
+    const base = this.createBaseEvent(payload, headers, payload.type);
+    return {
+      ...base,
+      type: payload.type,
+    };
+  }
 }
 
 function mapResendToNormalized(
   payload: ResendWebhookPayload,
   headers: Record<string, string>
 ): NormalizedWebhookEvent {
-  const data = payload.data ?? {};
-  const providerEventId =
-    headers["svix-id"] ??
-    headers["svix_id"] ??
-    `${data.email_id ?? "unknown"}-${payload.type}-${payload.created_at}`;
+  const normalizer = new ResendEventNormalizer();
 
-  return {
-    type: payload.type,
-    provider: "resend",
-    providerEventId,
-    timestamp: payload.created_at,
-    payload: {
-      emailId: data.email_id,
-      templateId: data.template_id,
-      from: data.from,
-      to: data.to,
-      subject: data.subject,
-      metadata: data.tags,
-      clickedLink: data.click?.link,
-    },
-    raw: payload,
-  };
+  switch (payload.type) {
+    case "email.sent":
+      return normalizer.normalizeEmailSent(payload, headers);
+    case "email.delivered":
+      return normalizer.normalizeEmailDelivered(payload, headers);
+    case "email.opened":
+      return normalizer.normalizeEmailOpened(payload, headers);
+    case "email.complained":
+      return normalizer.normalizeEmailComplained(payload, headers);
+    case "email.delivery_delayed":
+      return normalizer.normalizeEmailDelayed(payload, headers);
+    case "email.clicked":
+      return normalizer.normalizeEmailClicked(payload, headers);
+    case "email.bounced":
+      return normalizer.normalizeEmailBounced(payload, headers);
+    case "email.failed":
+      return normalizer.normalizeEmailFailed(payload, headers);
+    default:
+      return normalizer.normalizeUnknown(payload, headers);
+  }
 }
 
 function buildResendPayload(payload: EmailPayload): CreateEmailOptions {

@@ -184,6 +184,247 @@ describe("resendAdapter.verifyAndNormalizeWebhook", () => {
       )
     ).rejects.toThrow(WebhookVerificationError);
   });
+
+  describe("event type normalization", () => {
+    async function verifyAndAssert(
+      payload: Record<string, unknown>,
+      assertions: (result: Awaited<ReturnType<typeof resendAdapter.verifyAndNormalizeWebhook>>) => void
+    ) {
+      const rawPayload = JSON.stringify(payload);
+      const headers = createValidSvixSignature(rawPayload, WEBHOOK_SECRET);
+      const result = await resendAdapter.verifyAndNormalizeWebhook(
+        rawPayload,
+        headers,
+        WEBHOOK_SECRET
+      );
+      assertions(result);
+    }
+
+    test("email.sent returns EmailSentEvent with correct type discrimination", async () => {
+      await verifyAndAssert(
+        {
+          type: "email.sent",
+          created_at: "2025-03-06T10:00:00.000Z",
+          data: {
+            email_id: "em_sent1",
+            from: "noreply@example.com",
+            to: ["user@example.com"],
+            subject: "Test",
+          },
+        },
+        (result) => {
+          expect(result.type).toBe("email.sent");
+          expect(result).toMatchObject({
+            provider: "resend",
+            timestamp: "2025-03-06T10:00:00.000Z",
+            payload: { emailId: "em_sent1", subject: "Test" },
+          });
+        }
+      );
+    });
+
+    test("email.delivered returns EmailDeliveredEvent", async () => {
+      await verifyAndAssert(
+        {
+          type: "email.delivered",
+          created_at: "2025-03-06T10:01:00.000Z",
+          data: {
+            email_id: "em_del1",
+            from: "noreply@example.com",
+            to: ["user@example.com"],
+            subject: "Delivered",
+          },
+        },
+        (result) => {
+          expect(result.type).toBe("email.delivered");
+          expect(result.payload.emailId).toBe("em_del1");
+        }
+      );
+    });
+
+    test("email.opened returns EmailOpenedEvent", async () => {
+      await verifyAndAssert(
+        {
+          type: "email.opened",
+          created_at: "2025-03-06T10:02:00.000Z",
+          data: {
+            email_id: "em_open1",
+            from: "noreply@example.com",
+            to: ["user@example.com"],
+            subject: "Opened",
+          },
+        },
+        (result) => {
+          expect(result.type).toBe("email.opened");
+          expect(result.payload.emailId).toBe("em_open1");
+        }
+      );
+    });
+
+    test("email.complained returns EmailComplainedEvent", async () => {
+      await verifyAndAssert(
+        {
+          type: "email.complained",
+          created_at: "2025-03-06T10:03:00.000Z",
+          data: {
+            email_id: "em_comp1",
+            from: "noreply@example.com",
+            to: ["user@example.com"],
+            subject: "Complained",
+          },
+        },
+        (result) => {
+          expect(result.type).toBe("email.complained");
+          expect(result.payload.emailId).toBe("em_comp1");
+        }
+      );
+    });
+
+    test("email.delivery_delayed maps to EmailDelayedEvent (email.delayed)", async () => {
+      await verifyAndAssert(
+        {
+          type: "email.delivery_delayed",
+          created_at: "2025-03-06T10:04:00.000Z",
+          data: {
+            email_id: "em_delay1",
+            from: "noreply@example.com",
+            to: ["user@example.com"],
+            subject: "Delayed",
+          },
+        },
+        (result) => {
+          expect(result.type).toBe("email.delayed");
+          expect(result.payload.emailId).toBe("em_delay1");
+        }
+      );
+    });
+
+    test("email.clicked extracts clickData (link, ipAddress, userAgent, timestamp)", async () => {
+      await verifyAndAssert(
+        {
+          type: "email.clicked",
+          created_at: "2025-03-06T10:05:00.000Z",
+          data: {
+            email_id: "em_click1",
+            from: "noreply@example.com",
+            to: ["user@example.com"],
+            subject: "Clicked",
+            click: {
+              link: "https://example.com/track",
+              ipAddress: "192.168.1.1",
+              userAgent: "Mozilla/5.0",
+              timestamp: "2025-03-06T10:05:30.000Z",
+            },
+          },
+        },
+        (result) => {
+          expect(result.type).toBe("email.clicked");
+          expect("clickData" in result && result.clickData).toEqual({
+            link: "https://example.com/track",
+            ipAddress: "192.168.1.1",
+            userAgent: "Mozilla/5.0",
+            timestamp: "2025-03-06T10:05:30.000Z",
+          });
+        }
+      );
+    });
+
+    test("email.bounced extracts bounceData (type, subType, message, diagnosticCodes)", async () => {
+      await verifyAndAssert(
+        {
+          type: "email.bounced",
+          created_at: "2025-03-06T10:06:00.000Z",
+          data: {
+            email_id: "em_bounce1",
+            from: "noreply@example.com",
+            to: ["user@example.com"],
+            subject: "Bounced",
+            bounce: {
+              type: "Permanent",
+              subType: "Suppressed",
+              message: "Mailbox unavailable",
+              diagnosticCodes: ["550 5.2.2", "smtp; 550 5.1.1"],
+            },
+          },
+        },
+        (result) => {
+          expect(result.type).toBe("email.bounced");
+          expect("bounceData" in result && result.bounceData).toEqual({
+            type: "Permanent",
+            subType: "Suppressed",
+            message: "Mailbox unavailable",
+            diagnosticCodes: ["550 5.2.2", "smtp; 550 5.1.1"],
+          });
+        }
+      );
+    });
+
+    test("email.bounced with Temporary type and diagnostic_codes (snake_case)", async () => {
+      await verifyAndAssert(
+        {
+          type: "email.bounced",
+          created_at: "2025-03-06T10:07:00.000Z",
+          data: {
+            email_id: "em_bounce2",
+            from: "noreply@example.com",
+            to: ["user@example.com"],
+            bounce: {
+              type: "Temporary",
+              message: "Mailbox full",
+              diagnostic_codes: ["452 4.2.2"],
+            },
+          },
+        },
+        (result) => {
+          expect(result.type).toBe("email.bounced");
+          expect("bounceData" in result && result.bounceData).toMatchObject({
+            type: "Temporary",
+            message: "Mailbox full",
+            diagnosticCodes: ["452 4.2.2"],
+          });
+        }
+      );
+    });
+
+    test("email.failed extracts failureData (reason)", async () => {
+      await verifyAndAssert(
+        {
+          type: "email.failed",
+          created_at: "2025-03-06T10:08:00.000Z",
+          data: {
+            email_id: "em_fail1",
+            from: "noreply@example.com",
+            to: ["invalid@example.com"],
+            subject: "Failed",
+            failed: {
+              reason: "reached_daily_quota",
+            },
+          },
+        },
+        (result) => {
+          expect(result.type).toBe("email.failed");
+          expect("failureData" in result && result.failureData).toEqual({
+            reason: "reached_daily_quota",
+          });
+        }
+      );
+    });
+
+    test("unknown event type returns UnknownNormalizedEvent with original type", async () => {
+      await verifyAndAssert(
+        {
+          type: "domain.created",
+          created_at: "2025-03-06T10:09:00.000Z",
+          data: { domain_id: "dom_123" },
+        },
+        (result) => {
+          expect(result.type).toBe("domain.created");
+          expect(result.provider).toBe("resend");
+          expect(result.payload).toBeDefined();
+        }
+      );
+    });
+  });
 });
 
 describe("resendAdapter.listTemplates", () => {
