@@ -2,13 +2,23 @@ change gateway endpoints to non trpc
 
 fix env resolution -> load env script is hacky
 
-block organisation creation when one org already exsist, ensuring one org der deployment model using before Auth created hook.
+block organisation creation when one org already exsist, ensuring one org der deployment model using before Auth created hook. Also method to return avtive org. This can be from session or querieing the db
 
 update webhook handling to support various different events and upgrade reaction logic
 
 logging middleware for hono contexts
 
 Second fallback provider
+
+Copy code example for the templates test endpoint usinf the client package
+
+Change Password for users. Forgot Password for Users? Maybe an Admin triggered flow.
+
+Slack integration for internal alerts
+
+onboarding flow with status if system is operational and which steps are missing.
+
+db transaction singleton pattern
 
 All Email Events Explained
 Table

@@ -108,6 +108,7 @@ Phase Name Status What Gets Built
 10 Fraud Response — Auto-revoke, alert emails, fraud config UI, key rotation
 11 BullMQ Queue — Async job queue, worker process, job status endpoint
 12 Docker & Smoke Test — Full compose stack + end-to-end smoke test
+13 System Readiness & Onboarding — Operational status endpoint, setup wizard, migrate SYSTEM_FROM_EMAIL to provider_configs
 Phase 0 — Shared Types & Provider Contract ✅
 No UI. No DB. Pure TypeScript. Do it first, touch it rarely.
 
@@ -453,6 +454,18 @@ Write contract tests
 Add one import + one map entry in packages/providers/src/router.ts
 Add one provider_configs row for the org
 Zero changes to gateway, server, client SDK, or other adapters
+
+Phase 13 — System Readiness & Onboarding
+Removes remaining env-var dependency for email configuration. System becomes fully UI-configurable after initial Docker setup.
+
+13.1 — System readiness endpoint: GET /api/status returns operational state — is Vault reachable, is a provider configured, are system emails working
+
+13.2 — Onboarding wizard UI: first-run setup flow that guides the admin through: configure provider (API key, webhook secret, default_from), send test email, verify webhook
+
+13.3 — Migrate SYSTEM_FROM_EMAIL from env var to provider_configs.default_from — system emails read from the active provider config instead of env
+
+13.4 — Migrate MAIL_PROVIDER from env var to provider_configs — system email provider determined by active config, not hardcoded
+
 Quality Gates
 Before moving from one phase to the next:
 
