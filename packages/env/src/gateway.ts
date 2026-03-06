@@ -8,10 +8,10 @@ export const env = createEnv({
     DATABASE_URL: z.string().min(1),
     /** Shared secret for gateway Bearer auth — min 16 chars; generate via: openssl rand -base64 32 */
     GATEWAY_SECRET: z.string().min(16),
-    /** Resend API key for send-mail procedures */
-    RESEND_API_KEY: z.string().min(1),
-    /** Webhook secret for Resend — optional fallback for dev without provider_configs */
-    RESEND_WEBHOOK_SECRET: z.string().optional(),
+    /** Vault address for secrets (e.g. http://localhost:8200) */
+    VAULT_ADDR: z.url().default("http://localhost:8200"),
+    /** Vault token for authentication */
+    VAULT_TOKEN: z.string().min(1),
     NODE_ENV: z
       .enum(["development", "production", "test"])
       .default("development"),

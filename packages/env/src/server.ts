@@ -15,11 +15,11 @@ export const env = createEnv({
     ADMIN_EMAIL: z.email(),
     ADMIN_PASSWORD: z.string().min(1),
     ORG_NAME: z.string().min(1),
-    /** System auth emails: when not set, links are logged to console (n8n-style fallback) */
-    SYSTEM_EMAIL_API_KEY: z.string(),
     SYSTEM_FROM_EMAIL: z.email(),
-    /** Resend API key for template sync when provider_configs has no api_key_ref (optional; falls back to SYSTEM_EMAIL_API_KEY) */
-    RESEND_API_KEY: z.string().optional(),
+    /** Vault address for secrets (e.g. http://localhost:8200) */
+    VAULT_ADDR: z.url().default("http://localhost:8200"),
+    /** Vault token for authentication */
+    VAULT_TOKEN: z.string().min(1),
 
     DASHBOARD_SERVER_PORT: z.number().default(3000),
     /** Gateway URL for server→gateway tRPC calls (e.g. http://localhost:3002) */
