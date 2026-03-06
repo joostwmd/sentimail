@@ -10,6 +10,7 @@ export default function Header() {
     { to: "/org/templates", label: "Templates" },
     { to: "/org/send-email", label: "Send test email" },
     { to: "/org/settings/organization", label: "Organization" },
+    { to: "/org/settings/providers", label: "Providers" },
   ] as const;
 
   return (
