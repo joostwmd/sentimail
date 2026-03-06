@@ -1,6 +1,7 @@
 import {
   boolean,
   index,
+  integer,
   jsonb,
   pgTable,
   text,
@@ -23,9 +24,14 @@ export const sentEmails = pgTable(
     isSystem: boolean("is_system").notNull(),
     rawProviderResponse: jsonb("raw_provider_response"),
     sentAt: timestamp("sent_at").notNull(),
+    internalFlag: boolean("internal_flag").default(false).notNull(),
+    gatewayRequestId: text("gateway_request_id"),
+    correlationHash: text("correlation_hash"),
+    priority: integer("priority").default(2).notNull(),
   },
   (table) => [
     index("sent_emails_org_id_sent_at_idx").on(table.orgId, table.sentAt),
     index("sent_emails_provider_message_id_idx").on(table.providerMessageId),
+    index("sent_emails_correlation_hash_idx").on(table.correlationHash),
   ],
 );
