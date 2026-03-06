@@ -1,6 +1,7 @@
 import { protectedProcedure, publicProcedure, router } from "../index";
 
 import { gatewayRouter } from "./gateway";
+import { providerConfigRouter } from "./provider-config";
 import { templatesRouter } from "./templates";
 
 export const appRouter = router({
@@ -14,6 +15,7 @@ export const appRouter = router({
     };
   }),
   gateway: gatewayRouter,
+  providerConfig: providerConfigRouter,
   templates: templatesRouter,
 });
 export type AppRouter = typeof appRouter;

@@ -9,7 +9,9 @@
       "default": "./src/*.ts"
     }
   },
-  "scripts": {},
+  "scripts": {
+    "test": "vitest run"
+  },
   "dependencies": {
     "@sentimail/auth": "workspace:*",
     "@sentimail/client": "workspace:*",
@@ -27,6 +29,7 @@
   "devDependencies": {
     "@sentimail/config": "workspace:*",
     "hono": "catalog:",
-    "typescript": "catalog:"
+    "typescript": "catalog:",
+    "vitest": "^2.1.0"
   }
 }
