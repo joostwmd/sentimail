@@ -17,3 +17,5 @@ catalog:
   svix: ^1.0.0
   msw: ^2.0.0
   hookdeck-cli: ^1.9.1
+  bullmq: ^5.70.4
+  ioredis: ^5.10.0

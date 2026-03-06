@@ -20,19 +20,19 @@ services:
     restart: unless-stopped
 
   # Phase 10: Redis — session cache, job queues (e.g. BullMQ), caching layer
-  # redis:
-  #   image: redis:alpine
-  #   container_name: sentimail-redis
-  #   ports:
-  #     - "6379:6379"
-  #   volumes:
-  #     - sentimail_redis_data:/data
-  #   healthcheck:
-  #     test: ["CMD", "redis-cli", "ping"]
-  #     interval: 10s
-  #     timeout: 5s
-  #     retries: 5
-  #   restart: unless-stopped
+  redis:
+    image: redis:7-alpine
+    container_name: sentimail-redis
+    ports:
+      - "6379:6379"
+    volumes:
+      - sentimail_redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
 
   # Phase 11: Vault — secrets management for production config, API keys, TLS certs
   vault:
@@ -50,5 +50,5 @@ services:
 
 volumes:
   sentimail_postgres_data:
-  # sentimail_redis_data:
+  sentimail_redis_data:
   sentimail_vault_data:

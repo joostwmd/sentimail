@@ -9,6 +9,10 @@
   "scripts": {
     "test": "vitest run"
   },
+  "dependencies": {
+    "bullmq": "catalog:",
+    "ioredis": "catalog:"
+  },
   "devDependencies": {
     "@sentimail/config": "workspace:*",
     "typescript": "catalog:",

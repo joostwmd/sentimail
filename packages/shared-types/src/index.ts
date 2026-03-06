@@ -40,6 +40,8 @@ export type {
   NormalizedTemplateDetail,
   TemplateVariable,
 } from "./normalized-template.js";
+export type { QueueConfig } from "./queue-config.js";
+export { createQueueConfig } from "./queue-config.js";
 export type { ProviderAdapter } from "./provider-adapter.js";
 export type { ProviderCapabilities } from "./provider-capabilities.js";
 export type { SendResult } from "./send-result.js";
