@@ -19,6 +19,7 @@ import { Route as OrgDashboardRouteImport } from './routes/org/dashboard'
 import { Route as AcceptInvitationInvitationIdRouteImport } from './routes/accept-invitation/$invitationId'
 import { Route as OrgSettingsProvidersRouteImport } from './routes/org/settings/providers'
 import { Route as OrgSettingsOrganizationRouteImport } from './routes/org/settings/organization'
+import { Route as OrgAdminQueuesRouteImport } from './routes/org/admin/queues'
 
 const LoginRoute = LoginRouteImport.update({
   id: '/login',
@@ -71,6 +72,11 @@ const OrgSettingsOrganizationRoute = OrgSettingsOrganizationRouteImport.update({
   path: '/settings/organization',
   getParentRoute: () => OrgRouteRoute,
 } as any)
+const OrgAdminQueuesRoute = OrgAdminQueuesRouteImport.update({
+  id: '/admin/queues',
+  path: '/admin/queues',
+  getParentRoute: () => OrgRouteRoute,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -81,6 +87,7 @@ export interface FileRoutesByFullPath {
   '/org/dashboard': typeof OrgDashboardRoute
   '/org/send-email': typeof OrgSendEmailRoute
   '/org/templates': typeof OrgTemplatesRoute
+  '/org/admin/queues': typeof OrgAdminQueuesRoute
   '/org/settings/organization': typeof OrgSettingsOrganizationRoute
   '/org/settings/providers': typeof OrgSettingsProvidersRoute
 }
@@ -93,6 +100,7 @@ export interface FileRoutesByTo {
   '/org/dashboard': typeof OrgDashboardRoute
   '/org/send-email': typeof OrgSendEmailRoute
   '/org/templates': typeof OrgTemplatesRoute
+  '/org/admin/queues': typeof OrgAdminQueuesRoute
   '/org/settings/organization': typeof OrgSettingsOrganizationRoute
   '/org/settings/providers': typeof OrgSettingsProvidersRoute
 }
@@ -106,6 +114,7 @@ export interface FileRoutesById {
   '/org/dashboard': typeof OrgDashboardRoute
   '/org/send-email': typeof OrgSendEmailRoute
   '/org/templates': typeof OrgTemplatesRoute
+  '/org/admin/queues': typeof OrgAdminQueuesRoute
   '/org/settings/organization': typeof OrgSettingsOrganizationRoute
   '/org/settings/providers': typeof OrgSettingsProvidersRoute
 }
@@ -120,6 +129,7 @@ export interface FileRouteTypes {
     | '/org/dashboard'
     | '/org/send-email'
     | '/org/templates'
+    | '/org/admin/queues'
     | '/org/settings/organization'
     | '/org/settings/providers'
   fileRoutesByTo: FileRoutesByTo
@@ -132,6 +142,7 @@ export interface FileRouteTypes {
     | '/org/dashboard'
     | '/org/send-email'
     | '/org/templates'
+    | '/org/admin/queues'
     | '/org/settings/organization'
     | '/org/settings/providers'
   id:
@@ -144,6 +155,7 @@ export interface FileRouteTypes {
     | '/org/dashboard'
     | '/org/send-email'
     | '/org/templates'
+    | '/org/admin/queues'
     | '/org/settings/organization'
     | '/org/settings/providers'
   fileRoutesById: FileRoutesById
@@ -227,6 +239,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof OrgSettingsOrganizationRouteImport
       parentRoute: typeof OrgRouteRoute
     }
+    '/org/admin/queues': {
+      id: '/org/admin/queues'
+      path: '/admin/queues'
+      fullPath: '/org/admin/queues'
+      preLoaderRoute: typeof OrgAdminQueuesRouteImport
+      parentRoute: typeof OrgRouteRoute
+    }
   }
 }
 
@@ -247,6 +266,7 @@ interface OrgRouteRouteChildren {
   OrgDashboardRoute: typeof OrgDashboardRoute
   OrgSendEmailRoute: typeof OrgSendEmailRoute
   OrgTemplatesRoute: typeof OrgTemplatesRoute
+  OrgAdminQueuesRoute: typeof OrgAdminQueuesRoute
   OrgSettingsOrganizationRoute: typeof OrgSettingsOrganizationRoute
   OrgSettingsProvidersRoute: typeof OrgSettingsProvidersRoute
 }
@@ -255,6 +275,7 @@ const OrgRouteRouteChildren: OrgRouteRouteChildren = {
   OrgDashboardRoute: OrgDashboardRoute,
   OrgSendEmailRoute: OrgSendEmailRoute,
   OrgTemplatesRoute: OrgTemplatesRoute,
+  OrgAdminQueuesRoute: OrgAdminQueuesRoute,
   OrgSettingsOrganizationRoute: OrgSettingsOrganizationRoute,
   OrgSettingsProvidersRoute: OrgSettingsProvidersRoute,
 }

@@ -5,6 +5,7 @@ import { createContext } from "@sentimail/api/context";
 import { appRouter } from "@sentimail/api/routers/index";
 import { auth } from "@sentimail/auth";
 import { seedOrgAndAdmin } from "./seed";
+import { setupBullBoard } from "./bull-board.js";
 import { env } from "@sentimail/env/server";
 import { Hono } from "hono";
 import { cors } from "hono/cors";
@@ -40,6 +41,20 @@ app.use(
 app.get("/", (c) => {
   return c.text("OK");
 });
+
+if (env.BULL_BOARD_ENABLED) {
+  app.use("/admin/*", async (c, next) => {
+    const session = await auth.api.getSession({
+      headers: c.req.raw.headers,
+    });
+    if (!session) {
+      return c.json({ error: "Unauthorized" }, 401);
+    }
+    return next();
+  });
+  const { router } = setupBullBoard();
+  app.route("/admin/queues", router);
+}
 
 async function main() {
   await seedOrgAndAdmin();

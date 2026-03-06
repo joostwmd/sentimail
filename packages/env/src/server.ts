@@ -18,6 +18,12 @@ export const env = createEnv({
     SYSTEM_FROM_EMAIL: z.email(),
 
     DASHBOARD_SERVER_PORT: z.number().default(3000),
+    /** Enable Bull Board at /admin/queues (requires Redis) */
+    BULL_BOARD_ENABLED: z
+      .string()
+      .optional()
+      .default("false")
+      .transform((s) => s === "true"),
     /** Gateway URL for server→gateway tRPC calls (e.g. http://localhost:3002) */
     GATEWAY_URL: z.url(),
     /** Shared secret for Bearer auth to gateway; min 16 chars */
