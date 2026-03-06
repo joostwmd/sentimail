@@ -52,6 +52,12 @@ void ({ ok: true } satisfies SendResult);
 // Type-check: type accepts all literals and string (extensibility)
 void ({ type: "email.sent", provider: "x", providerEventId: "1", timestamp: "2026-01-01", payload: {}, raw: null } satisfies NormalizedWebhookEvent);
 void ({ type: "email.delivered", provider: "x", providerEventId: "1", timestamp: "2026-01-01", payload: {}, raw: null } satisfies NormalizedWebhookEvent);
+void ({ type: "email.opened", provider: "x", providerEventId: "1", timestamp: "2026-01-01", payload: {}, raw: null } satisfies NormalizedWebhookEvent);
+void ({ type: "email.complained", provider: "x", providerEventId: "1", timestamp: "2026-01-01", payload: {}, raw: null } satisfies NormalizedWebhookEvent);
+void ({ type: "email.delayed", provider: "x", providerEventId: "1", timestamp: "2026-01-01", payload: {}, raw: null } satisfies NormalizedWebhookEvent);
+void ({ type: "email.clicked", provider: "x", providerEventId: "1", timestamp: "2026-01-01", payload: {}, raw: null, clickData: { link: "https://x.com" } } satisfies NormalizedWebhookEvent);
+void ({ type: "email.bounced", provider: "x", providerEventId: "1", timestamp: "2026-01-01", payload: {}, raw: null, bounceData: { type: "Permanent" } } satisfies NormalizedWebhookEvent);
+void ({ type: "email.failed", provider: "x", providerEventId: "1", timestamp: "2026-01-01", payload: {}, raw: null, failureData: {} } satisfies NormalizedWebhookEvent);
 void ({ type: "custom.event", provider: "x", providerEventId: "1", timestamp: "2026-01-01", payload: {}, raw: null } satisfies NormalizedWebhookEvent);
 void ({ providerTemplateId: "tmpl_1", name: "Welcome", createdAt: "2026-01-01" } satisfies NormalizedTemplate);
 void ({

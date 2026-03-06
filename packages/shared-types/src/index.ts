@@ -10,7 +10,30 @@ export {
 } from "./errors.js";
 export type { EmailJobData } from "./email-job-data.js";
 export type { EmailPayload } from "./email-payload.js";
-export type { NormalizedWebhookEvent } from "./normalized-webhook-event.js";
+export {
+  isBounceEvent,
+  isClickEvent,
+  isDeliveryEvent,
+  isFailureEvent,
+} from "./normalized-webhook-event.js";
+export type {
+  BaseNormalizedEvent,
+  BounceData,
+  BounceType,
+  ClickData,
+  EmailBouncedEvent,
+  EmailClickedEvent,
+  EmailComplainedEvent,
+  EmailDeliveredEvent,
+  EmailDelayedEvent,
+  EmailFailedEvent,
+  EmailOpenedEvent,
+  EmailSentEvent,
+  FailureData,
+  NormalizedWebhookEvent,
+  NormalizedWebhookPayload,
+  UnknownNormalizedEvent,
+} from "./normalized-webhook-event.js";
 export type {
   NormalizedTemplate,
   NormalizedTemplateDetail,
