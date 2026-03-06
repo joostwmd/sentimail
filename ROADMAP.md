@@ -103,10 +103,10 @@ Phase Name Status What Gets Built
 5 Gateway + Client SDK Active POST /send-mail/:provider + @sentimail/client send()
 6 Webhook Listener — Per-provider webhook endpoints on gateway
 7 Template Management — Sync, store, and activate provider templates (server)
-8 Monitoring Analysis — Cross-reference analysis, verdicts, email audit UI
-9 Fraud Response — Auto-revoke, alert emails, fraud config UI
-10 BullMQ Queue — Async job queue, worker process, job status endpoint
-11 Vault Integration — Secret storage, key rotation automation
+8 Hashi Vault + Provider Config — Secret storage, SecretStore interface, provider config UI
+9 Monitoring Analysis — Cross-reference analysis, verdicts, email audit UI (deferred)
+10 Fraud Response — Auto-revoke, alert emails, fraud config UI, key rotation
+11 BullMQ Queue — Async job queue, worker process, job status endpoint
 12 Docker & Smoke Test — Full compose stack + end-to-end smoke test
 Phase 0 — Shared Types & Provider Contract ✅
 No UI. No DB. Pure TypeScript. Do it first, touch it rarely.
@@ -365,64 +365,74 @@ Templates are a server/dashboard concern. The server syncs templates from the pr
 
 7.5 - each template should have a test button, where the system automatically sends the template via the gateway server
 
-Phase 8 — Monitoring Analysis
-8.1 — Add allowed_link_domains table. tRPC: allowedDomains.list/add/remove
+Phase 8 — Hashi Vault + Provider Config UI
+Secrets live in Vault; the database stores only vault_ref paths. This phase adds the Vault infrastructure and a dashboard UI for configuring providers (API keys, webhook secrets, default_from, is_active).
 
-8.2 — Analysis service (triggered on each stored NormalizedWebhookEvent): Skip passedGatewayCheck and passedTemplateCheck when sent_emails.is_system = true or from = SYSTEM_FROM_EMAIL. Otherwise:
+8.1 — Add vault service to docker-compose.yml (dev mode). Add VAULT_ADDR, VAULT_TOKEN to .env.example.
+
+8.2 — packages/vault: SecretStore interface + Vault HTTP implementation
+
+```ts
+interface SecretStore {
+  get(path: string): Promise<string>
+  put(path: string, value: string): Promise<void>
+  delete(path: string): Promise<void>
+}
+```
+
+8.3 — Gateway/server: read API key from Vault using provider_configs.api_key_ref when sending. Read webhook secret from Vault for webhook verification. Fall back to env vars if vault_ref is null (backwards compatibility during migration).
+
+8.4 — tRPC providerConfig.list, providerConfig.upsert, providerConfig.remove. Upsert writes secrets to Vault at sentimail/{org_id}/{provider}/api_key and sentimail/{org_id}/{provider}/webhook_secret, stores vault_ref in provider_configs.
+
+8.5 — /settings/providers UI: list provider configs, add/edit provider (provider name, default_from, is_active), configure API key (write to Vault, store ref), configure webhook secret (write to Vault, store ref). Mask secret values in UI.
+
+Phase 9 — Monitoring Analysis
+9.1 — Add allowed_link_domains table. tRPC: allowedDomains.list/add/remove
+
+9.2 — Analysis service (triggered on each stored NormalizedWebhookEvent): Skip passedGatewayCheck and passedTemplateCheck when sent_emails.is_system = true or from = SYSTEM_FROM_EMAIL. Otherwise:
 
 payload.emailId → look up sent_emails.provider_message_id — flag if missing or sent_via_gateway: false
 payload.templateId → check against active templates
 Parse HTML links from raw_provider_response → check domains against allowed_link_domains
 Produce AnalysisResult, write to webhook_events.analysis_result
-8.3 — /settings/domains UI: list, add, remove allowed domains
+9.3 — /settings/domains UI: list, add, remove allowed domains
 
-8.4 — /emails UI: table with from, to, subject, provider badge, sent_at, gateway check, verdict badge. Filter by provider, verdict, date range.
+9.4 — /emails UI: table with from, to, subject, provider badge, sent_at, gateway check, verdict badge. Filter by provider, verdict, date range.
 
-8.5 — Email detail sheet (Shadcn Sheet): analysis breakdown, sandboxed HTML preview
+9.5 — Email detail sheet (Shadcn Sheet): analysis breakdown, sandboxed HTML preview
 
-Phase 9 — Fraud Response Config
-9.1 — Add fraud_config table: org_id, alert_emails (text), warn_recipient (bool), warning_template_id, auto_revoke_key (bool)
+Phase 10 — Fraud Response Config
+Requires Phase 8 (Vault) for secret storage. Multi-key support and key rotation for fraud response.
 
-9.2 — Add api_keys table: id, org_id, provider (text), provider_key_id, key_name, permission, vault_ref (text), is_active, created_at, revoked_at
+10.1 — Add fraud_config table: org_id, alert_emails (text), warn_recipient (bool), warning_template_id, auto_revoke_key (bool)
 
-9.3 — Fraud response service (triggered on verdict: 'fraudulent'):
+10.2 — Add api_keys table: id, org_id, provider (text), provider_key_id, key_name, permission, vault_ref (text), is_active, created_at, revoked_at
+
+10.3 — Fraud response service (triggered on verdict: 'fraudulent'):
 
 Alert email → `sendEmail(provider, ...)` via `@sentimail/providers` to alert_emails
 If warn_recipient → send warning via warning_template_id
 If auto_revoke_key → `deleteApiKey(provider, ...)` via `@sentimail/providers` → secretStore.delete() → mark revoked in DB
-9.4 — /settings/fraud UI: alert emails, warn recipient toggle, warning template select, auto-revoke toggle
+10.4 — /settings/fraud UI: alert emails, warn recipient toggle, warning template select, auto-revoke toggle
 
-9.5 — /settings/api-keys UI: list with provider badge + status, create (→ Vault → DB), revoke button
+10.5 — /settings/api-keys UI: list with provider badge + status, create (→ Vault → DB), revoke button
 
-Phase 10 — BullMQ Queue
-10.1 — Add redis to docker-compose.yml, add REDIS_URL to .env.example
+10.6 — Migrate API key storage for multi-key: write to Vault at sentimail/{provider}/keys/{id}, store vault_ref in api_keys. Worker reads from Vault before each send.
 
-10.2 — packages/queue: install bullmq, export emailQueue, import EmailJobData from shared-types
+10.7 — Auto-rotation flow on fraud + auto_revoke_key: delete old key at provider + Vault → create new key at provider → write to Vault → update DB → resume queue (when BullMQ is active)
 
-10.3 — Gateway: replace direct `sendEmail()` call with emailQueue.add('send-email', jobData). Return { status: 'queued', jobId }.
+Phase 11 — BullMQ Queue
+11.1 — Add redis to docker-compose.yml, add REDIS_URL to .env.example
 
-10.4 — apps/worker: pull from emailQueue, call `sendEmail(provider, payload, { apiKey })` via `@sentimail/providers`, on success update sent_emails, on failure rethrow
+11.2 — packages/queue: install bullmq, export emailQueue, import EmailJobData from shared-types
 
-10.5 — GET /emails/job/:jobId/status: returns { status: 'queued' | 'completed' | 'failed', result?, error? }
+11.3 — Gateway: replace direct `sendEmail()` call with emailQueue.add('send-email', jobData). Return { status: 'queued', jobId }.
 
-10.6 — apiKeys.revoke → emailQueue.pause(). New key activated → emailQueue.resume().
+11.4 — apps/worker: pull from emailQueue, call `sendEmail(provider, payload, { apiKey })` via `@sentimail/providers`, on success update sent_emails, on failure rethrow
 
-Phase 11 — Vault
-11.1 — Add vault service to docker-compose.yml (dev mode). Add VAULT_ADDR, VAULT_TOKEN to .env.example.
+11.5 — GET /emails/job/:jobId/status: returns { status: 'queued' | 'completed' | 'failed', result?, error? }
 
-11.2 — packages/vault: SecretStore interface + Vault HTTP implementation
-
-ts
-
-Copy
-interface SecretStore {
-get(path: string): Promise<string>
-put(path: string, value: string): Promise<void>
-delete(path: string): Promise<void>
-}
-11.3 — Migrate API key storage: write to Vault at sentimail/{provider}/keys/{id}, store vault_ref in DB. Worker reads from Vault before each send.
-
-11.4 — Auto-rotation flow on fraud + auto_revoke_key: delete old key at provider + Vault → create new key at provider → write to Vault → update DB → resume queue
+11.6 — apiKeys.revoke → emailQueue.pause(). New key activated → emailQueue.resume().
 
 Phase 12 — Docker & Smoke Test
 12.1 — Full docker-compose.yml: postgres, redis, vault, server, gateway, worker, web. All env vars wired.
