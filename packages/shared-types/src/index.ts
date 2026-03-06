@@ -1,4 +1,5 @@
 // Public export surface for @sentimail/shared-types
+export type { AnalysisDetails } from "./analysis-details.js";
 export type { AnalysisResult } from "./analysis-result.js";
 export {
   ApiKeyDeleteError,

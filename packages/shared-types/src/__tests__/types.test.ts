@@ -1,4 +1,5 @@
 import type {
+  AnalysisDetails,
   AnalysisResult,
   EmailJobData,
   EmailPayload,
@@ -78,6 +79,38 @@ const a: AnalysisResult = {
   verdict: "clean",
 };
 
+// Type-check: AnalysisDetails compiles (SENTIMAIL-068) - minimal required fields
+const d: AnalysisDetails = {
+  links_found: [],
+  suspicious_links: [],
+  phishing_indicators: [],
+  content_confidence_score: 0.9,
+  confidence_score: 0.95,
+  analysis_version: "1.0.0",
+};
+
+// Type-check: AnalysisDetails with optional fields compiles
+const dFull: AnalysisDetails = {
+  template_used: "tmpl_1",
+  template_violations: ["missing variable"],
+  links_found: ["https://example.com"],
+  suspicious_links: [],
+  clicked_links: ["https://example.com"],
+  phishing_indicators: [],
+  content_confidence_score: 0.9,
+  bounce_reason: "Invalid address",
+  bounce_type: "Permanent",
+  bounce_diagnostic_codes: ["550 5.1.1"],
+  was_opened: true,
+  was_clicked: true,
+  click_ip_address: "192.168.1.1",
+  click_user_agent: "Mozilla/5.0",
+  time_to_delivery: 1500,
+  time_to_open: 30000,
+  confidence_score: 0.95,
+  analysis_version: "1.0.0",
+};
+
 // Type-check: EmailJobData compiles (acceptance criteria)
 const j: EmailJobData = {
   orgId: "org_1",
@@ -88,6 +121,14 @@ const j: EmailJobData = {
 };
 
 void ({ passedGatewayCheck: true, passedTemplateCheck: true, passedLinkCheck: true, suspiciousLinks: [], verdict: "clean" } satisfies AnalysisResult);
+void ({
+  links_found: [],
+  suspicious_links: [],
+  phishing_indicators: [],
+  content_confidence_score: 0.9,
+  confidence_score: 0.95,
+  analysis_version: "1.0.0",
+} satisfies AnalysisDetails);
 void ({ orgId: "org_1", provider: "resend", dedupeKey: "k", requestId: "r", payload: p } satisfies EmailJobData);
 
 // Type-check: minimal ProviderAdapter stub (only required methods) satisfies
@@ -116,6 +157,8 @@ void e;
 void t;
 void c;
 void a;
+void d;
+void dFull;
 void j;
 void minimalAdapter;
 void fullAdapter;
