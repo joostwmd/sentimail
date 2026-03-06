@@ -8,18 +8,40 @@ import { t } from "../trpc/index.js";
 import { appRouter } from "../trpc/routers/index.js";
 import { createContext } from "../trpc/context.js";
 
-const { insertMock, valuesMock } = vi.hoisted(() => {
+const { mockSelect, insertMock, valuesMock, mockGet } = vi.hoisted(() => {
   const values = vi.fn().mockResolvedValue(undefined);
   const insert = vi.fn().mockReturnValue({ values });
+  const get = vi.fn().mockResolvedValue("re_test-api-key");
+  const select = vi.fn().mockReturnValue({
+    from: vi.fn().mockReturnValue({
+      limit: vi.fn().mockResolvedValue([{ id: "org_1" }]),
+      where: vi.fn().mockReturnValue({
+        limit: vi.fn().mockResolvedValue([
+          { apiKeyRef: "secret/data/resend-api-key" },
+        ]),
+      }),
+    }),
+  });
   return {
+    mockSelect: select,
     insertMock: insert,
     valuesMock: values,
-    mockDb: { insert },
+    mockGet: get,
   };
 });
 
 vi.mock("@sentimail/db", () => ({
-  db: { insert: insertMock },
+  db: {
+    select: mockSelect,
+    insert: insertMock,
+  },
+}));
+
+vi.mock("@sentimail/vault", () => ({
+  secretStore: {
+    get: mockGet,
+  },
+  createSecretStore: vi.fn(),
 }));
 
 vi.mock("@sentimail/providers", async () => {
@@ -88,7 +110,7 @@ describe("sendMail.resend", () => {
         templateId: null,
         sentViaGateway: true,
         isSystem: false,
-        orgId: null,
+        orgId: "org_1",
         rawProviderResponse: { ok: true, providerMessageId: "msg_123" },
       })
     );

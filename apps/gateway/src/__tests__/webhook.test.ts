@@ -1,11 +1,13 @@
 import { beforeEach, describe, expect, test, vi } from "vitest";
 
-const { mockSelect, mockInsert, mockValues } = vi.hoisted(() => {
+const { mockSelect, mockInsert, mockValues, mockGet } = vi.hoisted(() => {
   const valuesFn = vi.fn().mockResolvedValue(undefined);
+  const getFn = vi.fn().mockResolvedValue("whsec_test");
   return {
     mockSelect: vi.fn(),
     mockInsert: vi.fn().mockReturnValue({ values: valuesFn }),
     mockValues: valuesFn,
+    mockGet: getFn,
   };
 });
 
@@ -18,13 +20,14 @@ vi.mock("@sentimail/db", () => ({
   },
 }));
 
-import { app } from "../app.js";
-
-vi.mock("@sentimail/env/gateway", () => ({
-  env: {
-    RESEND_WEBHOOK_SECRET: "whsec_test",
+vi.mock("@sentimail/vault", () => ({
+  secretStore: {
+    get: mockGet,
   },
+  createSecretStore: vi.fn(),
 }));
+
+import { app } from "../app.js";
 
 vi.mock("@sentimail/providers", async () => {
   const actual = await vi.importActual<typeof import("@sentimail/providers")>(
@@ -55,6 +58,11 @@ function mockDbWithOrg() {
   mockSelect.mockReturnValue({
     from: vi.fn().mockReturnValue({
       limit: vi.fn().mockResolvedValue([{ id: "org_1" }]),
+      where: vi.fn().mockReturnValue({
+        limit: vi.fn().mockResolvedValue([
+          { webhookSecretRef: "secret/data/resend-webhook" },
+        ]),
+      }),
     }),
   } as never);
 }
@@ -63,6 +71,20 @@ function mockDbNoOrg() {
   mockSelect.mockReturnValue({
     from: vi.fn().mockReturnValue({
       limit: vi.fn().mockResolvedValue([]),
+      where: vi.fn().mockReturnValue({
+        limit: vi.fn().mockResolvedValue([]),
+      }),
+    }),
+  } as never);
+}
+
+function mockDbNoProviderConfig() {
+  mockSelect.mockReturnValue({
+    from: vi.fn().mockReturnValue({
+      limit: vi.fn().mockResolvedValue([{ id: "org_1" }]),
+      where: vi.fn().mockReturnValue({
+        limit: vi.fn().mockResolvedValue([]),
+      }),
     }),
   } as never);
 }
@@ -169,6 +191,8 @@ describe("POST /wh/:provider", () => {
   });
 
   test("no webhook secret (unsupported provider) → 400", async () => {
+    mockDbNoProviderConfig();
+
     const res = await app.request("/wh/unknown-provider", {
       method: "POST",
       body: "{}",
@@ -176,7 +200,9 @@ describe("POST /wh/:provider", () => {
     });
 
     expect(res.status).toBe(400);
-    expect(await res.json()).toEqual({ error: "Webhook not configured" });
+    expect(await res.json()).toEqual({
+      error: "Webhook not configured for provider",
+    });
     expect(verifyWebhookMock).not.toHaveBeenCalled();
   });
 

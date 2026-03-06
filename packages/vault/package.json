@@ -10,6 +10,9 @@
     "build": "tsc",
     "test": "vitest run"
   },
+  "dependencies": {
+    "@sentimail/env": "workspace:*"
+  },
   "devDependencies": {
     "@sentimail/config": "workspace:*",
     "typescript": "catalog:",

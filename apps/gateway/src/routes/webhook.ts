@@ -1,13 +1,16 @@
 import { db } from "@sentimail/db";
 import { organization } from "@sentimail/db/schema/auth";
+import { providerConfig } from "@sentimail/db/schema/provider-configs";
 import { webhookEvents } from "@sentimail/db/schema/webhook-events";
-import { env } from "@sentimail/env/gateway";
 import {
   CapabilityNotSupported,
   verifyWebhook,
   WebhookVerificationError,
 } from "@sentimail/providers";
+import { and, eq } from "drizzle-orm";
 import type { Context } from "hono";
+
+import { secretStore } from "@sentimail/vault";
 
 function parseRawPayload(rawBody: string): Record<string, unknown> {
   try {
@@ -39,13 +42,34 @@ export async function webhookHandler(c: Context) {
     return c.json({ error: "No organization configured" }, 400);
   }
 
-  let webhookSecret: string | null = null;
-  if (provider === "resend") {
-    webhookSecret = env.RESEND_WEBHOOK_SECRET ?? null;
+  const orgId = orgs[0]!.id;
+  const [config] = await db
+    .select({ webhookSecretRef: providerConfig.webhookSecretRef })
+    .from(providerConfig)
+    .where(
+      and(
+        eq(providerConfig.orgId, orgId),
+        eq(providerConfig.provider, provider),
+        eq(providerConfig.isActive, true),
+      ),
+    )
+    .limit(1);
+
+  if (!config?.webhookSecretRef) {
+    return c.json(
+      { error: "Webhook not configured for provider" },
+      400,
+    );
   }
 
-  if (!webhookSecret) {
-    return c.json({ error: "Webhook not configured" }, 400);
+  let webhookSecret: string;
+  try {
+    webhookSecret = await secretStore.get(config.webhookSecretRef);
+  } catch {
+    return c.json(
+      { error: "Webhook not configured for provider" },
+      400,
+    );
   }
 
   if (!svixSignature || !svixId || !svixTimestamp) {

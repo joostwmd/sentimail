@@ -1,7 +1,10 @@
 import { db } from "@sentimail/db";
+import { organization } from "@sentimail/db/schema/auth";
+import { providerConfig } from "@sentimail/db/schema/provider-configs";
 import { sentEmails } from "@sentimail/db/schema/sent-emails";
 import { sendEmail } from "@sentimail/providers";
-import { env } from "@sentimail/env/gateway";
+import { TRPCError } from "@trpc/server";
+import { and, eq } from "drizzle-orm";
 import { z } from "zod";
 
 import { bearerProcedure, router } from "../index.js";
@@ -29,13 +32,44 @@ export const sendMailRouter = router({
   resend: sendProcedure
     .input(emailPayloadSchema)
     .mutation(async ({ ctx, input }) => {
-      console.log("send email input", input);
+      const orgs = await db
+        .select({ id: organization.id })
+        .from(organization)
+        .limit(1);
 
+      if (orgs.length === 0) {
+        throw new TRPCError({
+          code: "UNPROCESSABLE_CONTENT",
+          message: "Provider not configured",
+        });
+      }
+
+      const orgId = orgs[0]!.id;
+      const [config] = await db
+        .select()
+        .from(providerConfig)
+        .where(
+          and(
+            eq(providerConfig.orgId, orgId),
+            eq(providerConfig.provider, "resend"),
+            eq(providerConfig.isActive, true),
+          ),
+        )
+        .limit(1);
+
+      if (!config?.apiKeyRef) {
+        throw new TRPCError({
+          code: "UNPROCESSABLE_CONTENT",
+          message: "Provider not configured",
+        });
+      }
+
+      const apiKey = await ctx.secretStore.get(config.apiKeyRef);
 
       const result = await sendEmail({
         provider: "resend",
         payload: input,
-        apiKey: env.RESEND_API_KEY,
+        apiKey,
       });
 
       if (result.ok) {
@@ -51,7 +85,7 @@ export const sendMailRouter = router({
             isSystem: false,
             rawProviderResponse: result as unknown as Record<string, unknown>,
             sentAt: new Date(),
-            orgId: null,
+            orgId,
           });
         } catch (err) {
           console.error("Failed to log send to sent_emails:", err);

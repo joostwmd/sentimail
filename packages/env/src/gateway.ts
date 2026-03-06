@@ -8,10 +8,6 @@ export const env = createEnv({
     DATABASE_URL: z.string().min(1),
     /** Shared secret for gateway Bearer auth — min 16 chars; generate via: openssl rand -base64 32 */
     GATEWAY_SECRET: z.string().min(16),
-    /** Vault address for secrets (e.g. http://localhost:8200) */
-    VAULT_ADDR: z.url().default("http://localhost:8200"),
-    /** Vault token for authentication */
-    VAULT_TOKEN: z.string().min(1),
     NODE_ENV: z
       .enum(["development", "production", "test"])
       .default("development"),

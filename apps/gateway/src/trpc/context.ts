@@ -1,6 +1,8 @@
+import type { SecretStore } from "@sentimail/vault";
 import type { Context as HonoContext } from "hono";
 
 import { db } from "@sentimail/db";
+import { secretStore } from "@sentimail/vault";
 
 export type CreateContextOptions = {
   context: HonoContext;
@@ -10,6 +12,7 @@ export type CreateContextOptions = {
 export type GatewayContext = {
   db: unknown;
   headers: { get: (name: string) => string | null };
+  secretStore: SecretStore;
 };
 
 export async function createContext({
@@ -22,5 +25,6 @@ export async function createContext({
   return {
     db,
     headers,
+    secretStore,
   };
 }

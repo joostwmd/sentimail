@@ -1,7 +1,9 @@
+import type { SecretStore } from "@sentimail/vault";
 import type { Context as HonoContext } from "hono";
 
 import { auth } from "@sentimail/auth";
 import { db, type Db } from "@sentimail/db";
+import { secretStore } from "@sentimail/vault";
 
 export type CreateContextOptions = {
   context: HonoContext;
@@ -11,6 +13,7 @@ export type CreateContextOptions = {
 export type Context = {
   session: Awaited<ReturnType<typeof auth.api.getSession>>;
   db: Db;
+  secretStore: SecretStore;
 };
 
 export async function createContext({
@@ -22,5 +25,6 @@ export async function createContext({
   return {
     session,
     db,
+    secretStore,
   };
 }

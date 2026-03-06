@@ -16,6 +16,7 @@
     "@sentimail/auth": "workspace:*",
     "@sentimail/db": "workspace:*",
     "@sentimail/env": "workspace:*",
+    "@sentimail/vault": "workspace:*",
     "@trpc/server": "catalog:",
     "better-auth": "catalog:",
     "dotenv": "catalog:",

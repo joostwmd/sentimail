@@ -4,6 +4,7 @@ import { organization } from "@sentimail/db/schema/auth";
 import { providerConfig } from "@sentimail/db/schema/provider-configs";
 import { templates } from "@sentimail/db/schema/templates";
 import { env } from "@sentimail/env/server";
+import type { SecretStore } from "@sentimail/vault";
 import {
   getTemplate,
   listTemplates,
@@ -63,25 +64,18 @@ async function resolveOrgId(
   return orgId;
 }
 
-function resolveApiKey(
+async function resolveApiKey(
   provider: string,
-  _config: { apiKeyRef: string | null },
-): string {
-  // Phase 11: when api_key_ref is set, read from Vault — for now skip
-  if (provider === "resend") {
-    const key = env.RESEND_API_KEY ?? env.SYSTEM_EMAIL_API_KEY;
-    if (!key) {
-      throw new TRPCError({
-        code: "BAD_REQUEST",
-        message: "No API key configured for provider",
-      });
-    }
-    return key;
+  config: { apiKeyRef: string | null },
+  secretStore: SecretStore,
+): Promise<string> {
+  if (!config.apiKeyRef) {
+    throw new TRPCError({
+      code: "BAD_REQUEST",
+      message: "API key not configured for provider",
+    });
   }
-  throw new TRPCError({
-    code: "BAD_REQUEST",
-    message: "No API key configured for provider",
-  });
+  return secretStore.get(config.apiKeyRef);
 }
 
 export const templatesRouter = router({
@@ -159,7 +153,7 @@ export const templatesRouter = router({
         eq(providerConfig.orgId, orgId),
         eq(providerConfig.isActive, true),
       );
-      let configs = await db
+      const configs = await db
         .select()
         .from(providerConfig)
         .where(
@@ -168,36 +162,17 @@ export const templatesRouter = router({
             : configCondition,
         );
 
-      // Fallback: when no provider config exists, use env Resend key for resend provider
-      const targetProvider = input.provider ?? "resend";
-      if (configs.length === 0 && targetProvider === "resend") {
-        const envKey = env.RESEND_API_KEY ?? env.SYSTEM_EMAIL_API_KEY;
-        if (envKey) {
-          configs = [
-            {
-              id: "",
-              orgId,
-              provider: "resend" as const,
-              webhookSecretRef: null,
-              apiKeyRef: null,
-              defaultFrom: null,
-              isActive: true,
-              createdAt: new Date(),
-              updatedAt: new Date(),
-            },
-          ];
-        }
-      }
-
       let synced = 0;
       let deleted = 0;
 
       for (const config of configs) {
         let fetchedTemplates;
         try {
-          const apiKey = resolveApiKey(config.provider, {
-            apiKeyRef: config.apiKeyRef,
-          });
+          const apiKey = await resolveApiKey(
+            config.provider,
+            { apiKeyRef: config.apiKeyRef },
+            ctx.secretStore,
+          );
 
           fetchedTemplates = await listTemplates({
             provider: config.provider,
@@ -228,9 +203,11 @@ export const templatesRouter = router({
           throw err;
         }
 
-        const apiKey = resolveApiKey(config.provider, {
-          apiKeyRef: config.apiKeyRef,
-        });
+        const apiKey = await resolveApiKey(
+          config.provider,
+          { apiKeyRef: config.apiKeyRef },
+          ctx.secretStore,
+        );
         const now = new Date();
 
         for (const tpl of fetchedTemplates) {

@@ -17,6 +17,7 @@
     "@sentimail/env": "workspace:*",
     "@sentimail/providers": "workspace:*",
     "@sentimail/shared-types": "workspace:*",
+    "@sentimail/vault": "workspace:*",
     "drizzle-orm": "catalog:",
     "@trpc/client": "catalog:",
     "@trpc/server": "catalog:",

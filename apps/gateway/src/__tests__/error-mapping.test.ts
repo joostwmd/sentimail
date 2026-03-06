@@ -14,11 +14,38 @@ import { t } from "../trpc/index.js";
 import { appRouter } from "../trpc/routers/index.js";
 import { createContext } from "../trpc/context.js";
 
+const { mockSelect, mockGet } = vi.hoisted(() => {
+  const get = vi.fn().mockResolvedValue("re_test-api-key");
+  const select = vi.fn().mockReturnValue({
+    from: vi.fn().mockReturnValue({
+      limit: vi.fn().mockResolvedValue([{ id: "org_1" }]),
+      where: vi.fn().mockReturnValue({
+        limit: vi.fn().mockResolvedValue([
+          { apiKeyRef: "secret/data/resend-api-key" },
+        ]),
+      }),
+    }),
+  });
+  return { mockSelect: select, mockGet: get };
+});
+
 vi.mock("@sentimail/db", () => {
   const values = vi.fn().mockResolvedValue(undefined);
   const insert = vi.fn().mockReturnValue({ values });
-  return { db: { insert } };
+  return {
+    db: {
+      select: mockSelect,
+      insert,
+    },
+  };
 });
+
+vi.mock("@sentimail/vault", () => ({
+  secretStore: {
+    get: mockGet,
+  },
+  createSecretStore: vi.fn(),
+}));
 
 vi.mock("@sentimail/providers", async () => {
   const actual = await vi.importActual<typeof providers>("@sentimail/providers");
